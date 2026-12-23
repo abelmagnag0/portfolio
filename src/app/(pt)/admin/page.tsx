@@ -120,26 +120,69 @@ const COUNTRY_FLAGS: Record<string, string> = {
   IN: "🇮🇳", AU: "🇦🇺",
 };
 
-function Kpi({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
+type View = "overview" | "traffic" | "audience" | "messages";
+
+const VIEWS: { id: View; label: string; hint: string; icon: React.ComponentType<React.SVGProps<SVGSVGElement>> }[] = [
+  { id: "overview", label: "Visão geral", hint: "Resumo do período", icon: IconGauge },
+  { id: "traffic", label: "Tráfego", hint: "CloudFront, API e WAF", icon: IconActivity },
+  { id: "audience", label: "Público", hint: "Origem, dispositivo e páginas", icon: IconUsers },
+  { id: "messages", label: "Mensagens", hint: "Leads do formulário", icon: IconMail },
+];
+
+function IconGauge(props: React.SVGProps<SVGSVGElement>) {
   return (
-    <div className="bg-card border border-border rounded-xl p-4">
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="text-3xl font-semibold mt-1">{value}</div>
-      {hint ? <div className="text-xs text-muted-foreground mt-1">{hint}</div> : null}
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M12 14l4-4" />
+      <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+    </svg>
+  );
+}
+function IconActivity(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+    </svg>
+  );
+}
+function IconUsers(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+function IconMail(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <rect width="20" height="16" x="2" y="4" rx="2" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </svg>
+  );
+}
+
+function Kpi({ label, value, hint, accent }: { label: string; value: number | string; hint?: string; accent?: boolean }) {
+  return (
+    <div className={cn("bg-card border border-border rounded-xl p-4", accent && "border-primary/40")}>
+      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="text-2xl lg:text-3xl font-semibold mt-1 tabular-nums">{value}</div>
+      {hint ? <div className="text-[11px] text-muted-foreground mt-1">{hint}</div> : null}
     </div>
   );
 }
 
-function Bars({ items, empty }: { items: Counter[]; empty: string }) {
-  const max = Math.max(1, ...items.map((i) => i.value));
+function Bars({ items, empty, max: maxOverride }: { items: Counter[]; empty: string; max?: number }) {
+  const max = maxOverride ?? Math.max(1, ...items.map((i) => i.value));
   if (items.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
-    <ul className="space-y-2">
+    <ul className="space-y-2.5">
       {items.map((item) => (
         <li key={item.key} className="text-sm">
-          <div className="flex justify-between mb-1">
-            <span className="truncate pr-2">{item.key}</span>
-            <span className="text-muted-foreground tabular-nums">{item.value}</span>
+          <div className="flex justify-between gap-3 mb-1">
+            <span className="truncate">{item.key}</span>
+            <span className="text-muted-foreground tabular-nums shrink-0">{item.value}</span>
           </div>
           <div className="h-1.5 rounded-full bg-muted overflow-hidden">
             <div className="h-full bg-primary" style={{ width: `${(item.value / max) * 100}%` }} />
@@ -152,27 +195,306 @@ function Bars({ items, empty }: { items: Counter[]; empty: string }) {
 
 function DailyChart({ data }: { data: Stats["daily"] }) {
   const max = Math.max(1, ...data.map((d) => d.views));
+  const total = data.reduce((a, d) => a + d.views, 0);
   return (
-    <div className="flex items-end gap-1 h-40">
-      {data.map((d) => (
-        <div key={d.day} className="flex-1 flex flex-col items-center justify-end group">
-          <div
-            className="w-full bg-primary/70 group-hover:bg-primary rounded-t transition-colors"
-            style={{ height: `${(d.views / max) * 100}%`, minHeight: d.views > 0 ? 3 : 0 }}
-            title={`${d.day}: ${d.views} acessos · ${d.sessions} visitantes`}
-          />
-        </div>
-      ))}
+    <div>
+      <div className="flex items-end gap-1 h-44">
+        {data.map((d) => (
+          <div key={d.day} className="flex-1 flex flex-col items-center justify-end group h-full">
+            <div
+              className="w-full bg-primary/60 group-hover:bg-primary transition-colors"
+              style={{ height: `${(d.views / max) * 100}%`, minHeight: d.views > 0 ? 3 : 0 }}
+              title={`${d.day}: ${d.views} acessos · ${d.sessions} visitantes`}
+            />
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-between text-[11px] text-muted-foreground mt-2 tabular-nums">
+        <span>{data[0]?.day}</span>
+        <span>{total} acessos no período</span>
+        <span>{data[data.length - 1]?.day}</span>
+      </div>
     </div>
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({ title, action, children }: { title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="bg-card border border-border rounded-xl p-5">
-      <h3 className="font-medium mb-4">{title}</h3>
+      <div className="flex items-baseline justify-between gap-4 mb-4">
+        <h3 className="font-medium">{title}</h3>
+        {action}
+      </div>
       {children}
     </section>
+  );
+}
+
+function Overview({ stats, leads, onGo }: { stats: Stats; leads: Lead[]; onGo: (v: View) => void }) {
+  const recent = leads.slice(0, 4);
+  return (
+    <>
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+        <Kpi label="Acessos" value={stats.kpis.views} hint={`${stats.rangeDays} dias`} />
+        <Kpi label="Visitantes" value={stats.kpis.uniqueSessions} hint="sessões únicas" />
+        <Kpi label="Mensagens" value={stats.kpis.leads} hint={`${stats.kpis.newLeads} não lidas`} accent={stats.kpis.newLeads > 0} />
+        <Kpi label="Cliques sociais" value={stats.kpis.socialClicks} />
+        <Kpi label="Cases abertos" value={stats.kpis.projectViews} />
+        <Kpi label="Origem" value={`${stats.geography.br} BR`} hint={`${stats.geography.international} exterior`} />
+      </div>
+
+      <Panel title={`Acessos · últimos ${stats.rangeDays} dias`}>
+        <DailyChart data={stats.daily} />
+      </Panel>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Panel
+          title={`Mensagens recentes (${leads.length})`}
+          action={<button className="text-xs text-primary hover:underline" onClick={() => onGo("messages")}>ver todas</button>}
+        >
+          {recent.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhuma mensagem ainda.</p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {recent.map((l) => (
+                <li key={l.sk} className="py-2.5 flex items-center gap-3">
+                  <span className={cn("size-1.5 rounded-full shrink-0", l.status === "new" ? "bg-primary" : "bg-muted-foreground/40")} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm truncate">{l.name}</div>
+                    <div className="text-xs text-muted-foreground truncate">{l.subject}</div>
+                  </div>
+                  <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                    {new Date(l.createdAt).toLocaleDateString("pt-BR")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          title="Público"
+          action={<button className="text-xs text-primary hover:underline" onClick={() => onGo("audience")}>detalhar</button>}
+        >
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="text-xs text-muted-foreground mb-2">Dispositivo</div>
+              <Bars items={stats.devices} empty="Sem dados." />
+            </div>
+            <div>
+              <div className="text-xs text-muted-foreground mb-2">Navegador</div>
+              <Bars items={stats.browsers} empty="Sem dados." />
+            </div>
+          </div>
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+function AudienceView({ stats }: { stats: Stats }) {
+  return (
+    <>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <Kpi label="Brasil" value={stats.geography.br} />
+        <Kpi label="Exterior" value={stats.geography.international} />
+        <Kpi label="Dispositivos" value={stats.devices.length} hint="tipos" />
+        <Kpi label="Páginas" value={stats.topPaths.length} hint="rotas distintas" />
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Panel title="Países">
+          <Bars
+            items={stats.geography.countries.map((c) => ({
+              key: `${COUNTRY_FLAGS[c.code] || "🌐"} ${c.code}`,
+              value: c.count,
+            }))}
+            empty="Sem dados ainda."
+          />
+        </Panel>
+        <Panel title="Cidades">
+          <Bars items={stats.geography.cities.map((c) => ({ key: c.city, value: c.count }))} empty="Sem dados ainda." />
+        </Panel>
+        <Panel title="Dispositivos">
+          <Bars items={stats.devices} empty="Sem dados ainda." />
+        </Panel>
+        <Panel title="Navegadores">
+          <Bars items={stats.browsers} empty="Sem dados ainda." />
+        </Panel>
+        <Panel title="Páginas / âncoras">
+          <Bars items={stats.topPaths} empty="Sem dados ainda." />
+        </Panel>
+        <Panel title="Idioma">
+          <Bars items={stats.languages} empty="Sem dados ainda." />
+        </Panel>
+      </div>
+    </>
+  );
+}
+
+function TrafficView({ traffic }: { traffic: Traffic | null }) {
+  if (!traffic) {
+    return <p className="text-sm text-muted-foreground">Métricas de tráfego indisponíveis no momento.</p>;
+  }
+  const sum = (arr: TrafficPoint[]) => arr.reduce((a, b) => a + b.v, 0);
+  const cf = traffic.cloudfront;
+  const statuses = traffic.accessLogs?.statuses ?? [];
+  const paths = traffic.accessLogs?.paths ?? [];
+  const ips = traffic.accessLogs?.ips ?? [];
+  const userAgents = traffic.accessLogs?.userAgents ?? [];
+  const notFound = traffic.accessLogs?.notFound ?? 0;
+  const err = traffic.accessLogs && "error" in (traffic.accessLogs || {}) ? traffic.accessLogs.error : null;
+  const waf = traffic.waf;
+
+  return (
+    <>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Kpi label="Requisições CloudFront" value={sum(cf.requests)} />
+        <Kpi
+          label="Erros 4xx"
+          value={cf.errors4xx.length ? Math.round(sum(cf.errors4xx) / cf.errors4xx.length) / 100 + "%" : "—"}
+          hint="média do período"
+        />
+        <Kpi
+          label="Erros 5xx"
+          value={cf.errors5xx.length ? Math.round(sum(cf.errors5xx) / cf.errors5xx.length) / 100 + "%" : "—"}
+          hint="média do período"
+        />
+        <Kpi label="API Gateway" value={sum(traffic.apiGateway.requests)} hint="requisições" />
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Panel title="Status dos acessos">
+          {statuses.length ? (
+            <Bars items={statuses} empty="Sem dados." />
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              {err || "Access logs do CloudFront ainda não chegaram (pode levar até 1h após habilitar)."}
+            </p>
+          )}
+        </Panel>
+        <Panel title="Rotas mais pedidas">
+          {paths.length ? <Bars items={paths} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
+        </Panel>
+        <Panel title="IPs com mais requisições">
+          {ips.length ? <Bars items={ips} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
+        </Panel>
+        <Panel title="User agents">
+          {userAgents.length ? <Bars items={userAgents} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
+        </Panel>
+      </div>
+
+      {waf ? (
+        <Panel title={`WAF · ${waf.totalBlocked} bloqueios em ${traffic.rangeDays} dias`}>
+          {waf.blockedByRule?.length ? (
+            <Bars items={waf.blockedByRule} empty="Sem dados." />
+          ) : (
+            <p className="text-xs text-muted-foreground">Nenhum bloqueio no período.</p>
+          )}
+          {waf.recent?.length ? (
+            <ul className="mt-4 space-y-1.5 text-xs">
+              {waf.recent.map((e, i) => (
+                <li key={`${e.t}-${i}`} className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-muted-foreground">
+                  <span className="text-foreground">{new Date(e.t).toLocaleString("pt-BR")}</span>
+                  <span>{e.rule}</span>
+                  <span>{e.ip}</span>
+                  <span className="truncate max-w-[28ch]">{e.uri}</span>
+                  <span className="truncate max-w-[30ch] text-muted-foreground/70">{e.ua}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </Panel>
+      ) : null}
+
+      <p className="text-xs text-muted-foreground">
+        Dados do CloudWatch + S3 (access logs). {notFound ? `${notFound} requisições 404 nos logs recentes. ` : ""}
+        O WAF na borda bloqueia IPs acima de 300 req/5min e /api/leads acima de 20 req/5min.
+      </p>
+    </>
+  );
+}
+
+function MessagesView({
+  leads,
+  expanded,
+  setExpanded,
+  setLeadStatus,
+  stats,
+}: {
+  leads: Lead[];
+  expanded: string | null;
+  setExpanded: (v: string | null) => void;
+  setLeadStatus: (lead: Lead, status: Lead["status"]) => void;
+  stats: Stats;
+}) {
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-3">
+        <Kpi label="Não lidas" value={stats.leadsByStatus.new} accent={stats.leadsByStatus.new > 0} />
+        <Kpi label="Lidas" value={stats.leadsByStatus.read} />
+        <Kpi label="Respondidas" value={stats.leadsByStatus.replied} />
+      </div>
+
+      <Panel title={`Mensagens (${leads.length})`}>
+        {leads.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhuma mensagem ainda.</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {leads.map((lead) => (
+              <div key={lead.sk} className="py-3">
+                <button
+                  className="w-full text-left flex items-start justify-between gap-4"
+                  onClick={() => setExpanded(expanded === lead.sk ? null : lead.sk)}
+                  aria-expanded={expanded === lead.sk}
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {lead.status === "new" ? (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-primary/15 text-primary">nova</span>
+                      ) : null}
+                      <span className="font-medium truncate">{lead.name}</span>
+                      <span className="text-sm text-muted-foreground truncate">{lead.email}</span>
+                    </div>
+                    <div className="text-sm text-muted-foreground truncate">{lead.subject}</div>
+                  </div>
+                  <div className="text-[11px] text-muted-foreground whitespace-nowrap text-right tabular-nums">
+                    <div>{new Date(lead.createdAt).toLocaleString("pt-BR")}</div>
+                    <div>{lead.countryName || "—"}</div>
+                  </div>
+                </button>
+                {expanded === lead.sk ? (
+                  <div className="mt-3 space-y-3">
+                    <p className="text-sm whitespace-pre-wrap bg-muted/40 rounded-lg p-3">{lead.message}</p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <a
+                        className="text-sm text-primary hover:underline"
+                        href={`mailto:${lead.email}?subject=Re: ${encodeURIComponent(lead.subject)}`}
+                      >
+                        Responder por e-mail
+                      </a>
+                      <span className="grow" />
+                      {(["new", "read", "replied"] as const).map((s) => (
+                        <button
+                          key={s}
+                          onClick={() => setLeadStatus(lead, s)}
+                          className={cn(
+                            "px-2.5 py-1 rounded-md text-xs border border-border transition-colors",
+                            lead.status === s ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-accent",
+                          )}
+                        >
+                          {s === "new" ? "não lida" : s === "read" ? "lida" : "respondida"}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+    </>
   );
 }
 
@@ -189,6 +511,29 @@ export default function AdminPage() {
   const [traffic, setTraffic] = React.useState<Traffic | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [expanded, setExpanded] = React.useState<string | null>(null);
+  const [view, setView] = React.useState<View>(() => {
+    if (typeof window === "undefined") return "overview";
+    const h = window.location.hash.replace("#", "");
+    return (VIEWS.some((v) => v.id === h) ? h : "overview") as View;
+  });
+  const [navOpen, setNavOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const onHash = () => {
+      const h = window.location.hash.replace("#", "");
+      setView((VIEWS.some((v) => v.id === h) ? h : "overview") as View);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const go = (next: View) => {
+    setView(next);
+    setNavOpen(false);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `#${next}`);
+    }
+  };
 
   /**
    * Fecha a sessão do navegador sem passar pelo Cognito. Usado quando a própria
@@ -434,257 +779,131 @@ export default function AdminPage() {
     );
   }
 
+  const current = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
+
   return (
-    <main className="min-h-screen">
-      <header className="border-b border-border sticky top-0 bg-background/90 backdrop-blur z-10">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="font-medium">Painel</span>
-            {loading ? <span className="text-xs text-muted-foreground">carregando...</span> : null}
+    <div className="min-h-screen lg:flex">
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 w-64 border-r border-border bg-card flex flex-col transition-transform lg:static lg:translate-x-0",
+          navOpen ? "translate-x-0" : "-translate-x-full",
+        )}
+      >
+        <div className="flex items-center gap-3 px-5 h-16 border-b border-border">
+          <span className="grid size-8 place-items-center bg-primary text-primary-foreground text-xs font-bold">AM</span>
+          <div className="min-w-0">
+            <div className="text-sm font-medium leading-tight">Painel</div>
+            <div className="text-[11px] text-muted-foreground leading-tight">abel.dev.br</div>
           </div>
-          <div className="flex items-center gap-2">
+        </div>
+
+        <nav className="flex-1 overflow-y-auto p-3 space-y-1" aria-label="Seções do painel">
+          {VIEWS.map((v) => {
+            const Icon = v.icon;
+            const active = v.id === view;
+            const badge =
+              v.id === "messages" && stats && stats.kpis.newLeads > 0 ? stats.kpis.newLeads : null;
+            return (
+              <button
+                key={v.id}
+                onClick={() => go(v.id)}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left transition-colors",
+                  active
+                    ? "bg-accent text-foreground font-medium"
+                    : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+                )}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <span className="flex-1">{v.label}</span>
+                {badge ? (
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground">
+                    {badge}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-border space-y-2">
+          <div className="flex gap-1">
             {[7, 30, 90].map((d) => (
               <button
                 key={d}
                 onClick={() => setDays(d)}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-sm border border-border transition-colors",
+                  "flex-1 px-2 py-1.5 rounded-md text-xs border border-border transition-colors",
                   days === d ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-accent",
                 )}
               >
                 {d}d
               </button>
             ))}
-            <Button variant="outline" size="sm" onClick={logout}>Sair</Button>
           </div>
+          <Button variant="outline" size="sm" className="w-full" onClick={logout}>Sair</Button>
         </div>
-      </header>
+      </aside>
 
-      <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
-        {stats ? (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              <Kpi label="Acessos" value={stats.kpis.views} />
-              <Kpi label="Visitantes" value={stats.kpis.uniqueSessions} hint="sessões únicas" />
-              <Kpi label="Downloads CV" value={stats.kpis.cvDownloads} />
-              <Kpi label="Mensagens" value={stats.kpis.leads} hint={`${stats.kpis.newLeads} não lidas`} />
-              <Kpi label="Cliques sociais" value={stats.kpis.socialClicks} />
-              <Kpi label="Cases abertos" value={stats.kpis.projectViews} />
+      {navOpen ? (
+        <button
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
+          aria-label="Fechar menu"
+          onClick={() => setNavOpen(false)}
+        />
+      ) : null}
+
+      {/* Main */}
+      <div className="flex-1 min-w-0">
+        <header className="sticky top-0 z-20 border-b border-border bg-background/90 backdrop-blur">
+          <div className="flex items-center gap-3 px-4 lg:px-8 h-16">
+            <button
+              className="lg:hidden inline-flex size-9 items-center justify-center rounded-md border border-border"
+              onClick={() => setNavOpen(true)}
+              aria-label="Abrir menu"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-lg font-semibold leading-tight truncate">{current.label}</h1>
+              <p className="text-xs text-muted-foreground leading-tight truncate">{current.hint}</p>
             </div>
-
-            <Panel title={`Acessos · últimos ${stats.rangeDays} dias`}>
-              <DailyChart data={stats.daily} />
-              <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                <span>{stats.daily[0]?.day}</span>
-                <span>{stats.daily[stats.daily.length - 1]?.day}</span>
-              </div>
-            </Panel>
-
-            <div className="grid md:grid-cols-2 gap-6">
-              <Panel title="Origem (país)">
-                <div className="grid grid-cols-2 gap-3 mb-4">
-                  <div className="rounded-lg bg-muted/50 p-3">
-                    <div className="text-sm text-muted-foreground">Brasil</div>
-                    <div className="text-2xl font-semibold">{stats.geography.br}</div>
-                  </div>
-                  <div className="rounded-lg bg-muted/50 p-3">
-                    <div className="text-sm text-muted-foreground">Exterior</div>
-                    <div className="text-2xl font-semibold">{stats.geography.international}</div>
-                  </div>
-                </div>
-                <Bars
-                  items={stats.geography.countries.map((c) => ({
-                    key: `${COUNTRY_FLAGS[c.code] || "🌐"} ${c.code}`,
-                    value: c.count,
-                  }))}
-                  empty="Sem dados ainda."
-                />
-              </Panel>
-
-              <Panel title="Cidades">
-                <Bars
-                  items={stats.geography.cities.map((c) => ({ key: c.city, value: c.count }))}
-                  empty="Sem dados ainda."
-                />
-              </Panel>
-
-              <Panel title="Dispositivos">
-                <Bars items={stats.devices} empty="Sem dados ainda." />
-              </Panel>
-
-              <Panel title="Navegadores">
-                <Bars items={stats.browsers} empty="Sem dados ainda." />
-              </Panel>
-
-              <Panel title="Páginas / âncoras">
-                <Bars items={stats.topPaths} empty="Sem dados ainda." />
-              </Panel>
-
-              <Panel title="Idioma">
-                <Bars items={stats.languages} empty="Sem dados ainda." />
-              </Panel>
-            </div>
-
-            {traffic ? (
-              <Panel title={`Tráfego AWS · últimos ${traffic.rangeDays} dias`}>
-                {(() => {
-                  const sum = (arr: TrafficPoint[]) => arr.reduce((a, b) => a + b.v, 0);
-                  const cf = traffic.cloudfront;
-                  const statuses = traffic.accessLogs?.statuses ?? [];
-                  const paths = traffic.accessLogs?.paths ?? [];
-                  const ips = traffic.accessLogs?.ips ?? [];
-                  const userAgents = traffic.accessLogs?.userAgents ?? [];
-                  const notFound = traffic.accessLogs?.notFound ?? 0;
-                  const err = traffic.accessLogs && "error" in (traffic.accessLogs || {}) ? traffic.accessLogs.error : null;
-                  const waf = traffic.waf;
-                  return (
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div className="rounded-lg bg-muted/50 p-3">
-                          <div className="text-sm text-muted-foreground">Requisições CloudFront</div>
-                          <div className="text-2xl font-semibold">{sum(cf.requests)}</div>
-                        </div>
-                        <div className="rounded-lg bg-muted/50 p-3">
-                          <div className="text-sm text-muted-foreground">Erros 4xx (média %)</div>
-                          <div className="text-2xl font-semibold">
-                            {cf.errors4xx.length ? Math.round(sum(cf.errors4xx) / cf.errors4xx.length) / 100 + "%" : "—"}
-                          </div>
-                        </div>
-                        <div className="rounded-lg bg-muted/50 p-3">
-                          <div className="text-sm text-muted-foreground">Erros 5xx (média %)</div>
-                          <div className="text-2xl font-semibold">
-                            {cf.errors5xx.length ? Math.round(sum(cf.errors5xx) / cf.errors5xx.length) / 100 + "%" : "—"}
-                          </div>
-                        </div>
-                        <div className="rounded-lg bg-muted/50 p-3">
-                          <div className="text-sm text-muted-foreground">API Gateway (req.)</div>
-                          <div className="text-2xl font-semibold">{sum(traffic.apiGateway.requests)}</div>
-                        </div>
-                      </div>
-                      <div className="grid md:grid-cols-2 gap-4">
-                        <div>
-                          <div className="text-sm font-medium mb-2">Status dos acessos (access logs)</div>
-                          {statuses.length ? (
-                            <Bars items={statuses} empty="Sem dados." />
-                          ) : (
-                            <p className="text-xs text-muted-foreground">{err || "Access logs do CloudFront ainda não chegaram (pode levar até 1h após habilitar)."}</p>
-                          )}
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium mb-2">Rotas mais pedidas</div>
-                          {paths.length ? <Bars items={paths} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
-                        </div>
-                      </div>
-                      <div className="grid md:grid-cols-2 gap-4">
-                        <div>
-                          <div className="text-sm font-medium mb-2">IPs com mais requisições</div>
-                          {ips.length ? <Bars items={ips} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium mb-2">User agents</div>
-                          {userAgents.length ? <Bars items={userAgents} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
-                        </div>
-                      </div>
-                      {waf ? (
-                        <div className="space-y-3 border-t border-border pt-3">
-                          <div className="flex items-baseline justify-between gap-4">
-                            <div className="text-sm font-medium">WAF · bloqueios</div>
-                            <div className="text-sm text-muted-foreground">
-                              {waf.totalBlocked} em {traffic.rangeDays} dias
-                            </div>
-                          </div>
-                          {waf.blockedByRule?.length ? (
-                            <Bars items={waf.blockedByRule} empty="Sem dados." />
-                          ) : (
-                            <p className="text-xs text-muted-foreground">Nenhum bloqueio no período.</p>
-                          )}
-                          {waf.recent?.length ? (
-                            <ul className="space-y-1 text-xs">
-                              {waf.recent.map((e, i) => (
-                                <li key={`${e.t}-${i}`} className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-muted-foreground">
-                                  <span className="text-foreground">{new Date(e.t).toLocaleString("pt-BR")}</span>
-                                  <span>{e.rule}</span>
-                                  <span>{e.ip}</span>
-                                  <span className="truncate max-w-[28ch]">{e.uri}</span>
-                                  <span className="truncate max-w-[30ch] text-muted-foreground/70">{e.ua}</span>
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
-                        </div>
-                      ) : null}
-                      <p className="text-xs text-muted-foreground">
-                        Dados do CloudWatch + S3 (access logs). {notFound ? `${notFound} requisições 404 nos logs recentes. ` : ""}
-                        O WAF na borda bloqueia IPs acima de 300 req/5min e /api/leads acima de 20 req/5min.
-                      </p>
-                    </div>
-                  );
-                })()}
-              </Panel>
-            ) : null}
-
-            <Panel title={`Leads recebidos (${leads.length})`}>
-              {leads.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma mensagem ainda.</p>
+            <div className="ml-auto flex items-center gap-3">
+              {loading ? (
+                <span className="text-xs text-muted-foreground">carregando…</span>
               ) : (
-                <div className="divide-y divide-border">
-                  {leads.map((lead) => (
-                    <div key={lead.sk} className="py-3">
-                      <button
-                        className="w-full text-left flex items-start justify-between gap-4"
-                        onClick={() => setExpanded(expanded === lead.sk ? null : lead.sk)}
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {lead.status === "new" ? (
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-primary/15 text-primary">nova</span>
-                            ) : null}
-                            <span className="font-medium truncate">{lead.name}</span>
-                            <span className="text-muted-foreground truncate">{lead.email}</span>
-                          </div>
-                          <div className="text-sm text-muted-foreground truncate">{lead.subject}</div>
-                        </div>
-                        <div className="text-xs text-muted-foreground whitespace-nowrap text-right">
-                          <div>{new Date(lead.createdAt).toLocaleString("pt-BR")}</div>
-                          <div>{lead.countryName || "—"}</div>
-                        </div>
-                      </button>
-                      {expanded === lead.sk ? (
-                        <div className="mt-3 space-y-3">
-                          <p className="text-sm whitespace-pre-wrap bg-muted/40 rounded-lg p-3">{lead.message}</p>
-                          <div className="flex items-center gap-2">
-                            <a
-                              className="text-sm text-primary hover:underline"
-                              href={`mailto:${lead.email}?subject=Re: ${encodeURIComponent(lead.subject)}`}
-                            >
-                              Responder por e-mail
-                            </a>
-                            <span className="grow" />
-                            {(["new", "read", "replied"] as const).map((s) => (
-                              <button
-                                key={s}
-                                onClick={() => setLeadStatus(lead, s)}
-                                className={cn(
-                                  "px-2.5 py-1 rounded-md text-xs border border-border transition-colors",
-                                  lead.status === s ? "bg-primary text-primary-foreground border-transparent" : "hover:bg-accent",
-                                )}
-                              >
-                                {s === "new" ? "não lida" : s === "read" ? "lida" : "respondida"}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
+                <span className="hidden sm:inline text-xs text-muted-foreground">
+                  últimos {stats?.rangeDays ?? days} dias
+                </span>
               )}
-            </Panel>
-          </>
-        ) : (
-          <p className="text-muted-foreground">Carregando métricas...</p>
-        )}
+            </div>
+          </div>
+        </header>
+
+        <main className="px-4 lg:px-8 py-6 lg:py-8 space-y-6 max-w-7xl">
+          {!stats ? (
+            <p className="text-muted-foreground">Carregando métricas…</p>
+          ) : view === "overview" ? (
+            <Overview stats={stats} leads={leads} onGo={go} />
+          ) : view === "traffic" ? (
+            <TrafficView traffic={traffic} />
+          ) : view === "audience" ? (
+            <AudienceView stats={stats} />
+          ) : view === "messages" ? (
+            <MessagesView
+              leads={leads}
+              expanded={expanded}
+              setExpanded={setExpanded}
+              setLeadStatus={setLeadStatus}
+              stats={stats}
+            />
+          ) : null}
+        </main>
       </div>
-    </main>
+    </div>
   );
 }
