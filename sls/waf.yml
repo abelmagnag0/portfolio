@@ -1,0 +1,338 @@
+Resources:
+  # WAF na borda do CloudFront: bloqueia rajadas de requisições por IP (DDoS
+  # simples, scraper e varredura de rotas inexistentes) e limita abuso do
+  # formulário de contato. Escopo CLOUDFRONT precisa estar em us-east-1.
+  PortfolioWebAcl:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: portfolio-${sls:stage}-edge
+      Scope: CLOUDFRONT
+      DefaultAction:
+        Allow: {}
+      VisibilityConfig:
+        SampledRequestsEnabled: true
+        CloudWatchMetricsEnabled: true
+        MetricName: portfolio-edge
+      Rules:
+        # ------------------------------------------------------------------
+        # 1) Abuso de volume: rajada por IP (DDoS simples, scraper, varredura).
+        #    300 req/5min é alto de propósito — NAT de escola/empresa e leitor
+        #    normal não chegam perto; um script chega fácil.
+        # ------------------------------------------------------------------
+        - Name: rate-limit-per-ip
+          Priority: 1
+          Action:
+            Block:
+              CustomResponse:
+                ResponseCode: 429
+          Statement:
+            RateBasedStatement:
+              Limit: 300
+              AggregateKeyType: IP
+              EvaluationWindowSec: 300
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: rate-limit-per-ip
+
+        # ------------------------------------------------------------------
+        # 2) Formulário de contato: 20 req/5min por IP. Uma pessoa envia um
+        #    lead por vez; segura um script enchendo a caixa de e-mail.
+        # ------------------------------------------------------------------
+        - Name: block-api-spam
+          Priority: 2
+          Action:
+            Block:
+              CustomResponse:
+                ResponseCode: 429
+          Statement:
+            RateBasedStatement:
+              Limit: 20
+              AggregateKeyType: IP
+              EvaluationWindowSec: 300
+              ScopeDownStatement:
+                ByteMatchStatement:
+                  FieldToMatch:
+                    UriPath: {}
+                  PositionalConstraint: STARTS_WITH
+                  SearchString: /api/leads
+                  TextTransformations:
+                    - Priority: 0
+                      Type: NONE
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: block-api-spam
+
+        # ------------------------------------------------------------------
+        # 3) Analytics: limita o /api/track por IP para impedir inflação de
+        #    métricas (um robô empurrando pageview de todo lado). Um visitante
+        #    normal gera poucos eventos por página; 120/5min dá folga.
+        # ------------------------------------------------------------------
+        - Name: rate-limit-api-track
+          Priority: 3
+          Action:
+            Block:
+              CustomResponse:
+                ResponseCode: 429
+          Statement:
+            RateBasedStatement:
+              Limit: 120
+              AggregateKeyType: IP
+              EvaluationWindowSec: 300
+              ScopeDownStatement:
+                ByteMatchStatement:
+                  FieldToMatch:
+                    UriPath: {}
+                  PositionalConstraint: STARTS_WITH
+                  SearchString: /api/track
+                  TextTransformations:
+                    - Priority: 0
+                      Type: NONE
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: rate-limit-api-track
+
+        # ------------------------------------------------------------------
+        # 4) Sondas comuns de scanner: .php/.env/.git/wp-admin/xmlrpc etc.
+        #    São paths que este site (estático) nunca serve. Bloquear deixa o
+        #    scanner sem resposta em vez de gastar CloudFront/Lambda em 404.
+        #    Não vale para /api (site é estático, API é JSON).
+        # ------------------------------------------------------------------
+        - Name: block-scanner-probes
+          Priority: 4
+          Action:
+            Block:
+              CustomResponse:
+                ResponseCode: 404
+          Statement:
+            AndStatement:
+              Statements:
+                - NotStatement:
+                    Statement:
+                      ByteMatchStatement:
+                        FieldToMatch:
+                          UriPath: {}
+                        PositionalConstraint: STARTS_WITH
+                        SearchString: /api
+                        TextTransformations:
+                          - Priority: 0
+                            Type: NONE
+                - OrStatement:
+                    Statements:
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: ENDS_WITH
+                          SearchString: .php
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: ENDS_WITH
+                          SearchString: .asp
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: ENDS_WITH
+                          SearchString: .jsp
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /.env
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /.git
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /wp-admin
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /wp-login
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /wp-content
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /wp-includes
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /xmlrpc
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /phpmyadmin
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /vendor/
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+                      - ByteMatchStatement:
+                          FieldToMatch:
+                            UriPath: {}
+                          PositionalConstraint: STARTS_WITH
+                          SearchString: /cgi-bin/
+                          TextTransformations:
+                            - Priority: 0
+                              Type: NONE
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: block-scanner-probes
+
+        # ------------------------------------------------------------------
+        # 5) Regras gerenciadas da AWS (grátis, ~US$1/mês cada):
+        #    - CommonRuleSet: LFI/RFI, XSS, tamanho, métodos, encoding.
+        #    - KnownBadInputs: padrões de exploit conhecidos.
+        #    Aplicadas SÓ ao site estático (não em /api): o formulário de
+        #    contato recebe texto livre e um "OR 1=1" na mensagem de um cliente
+        #    não pode derrubar o lead. Em API essas regras ficam de fora.
+        # ------------------------------------------------------------------
+        - Name: aws-common-rules
+          Priority: 5
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesCommonRuleSet
+              ScopeDownStatement:
+                NotStatement:
+                  Statement:
+                    ByteMatchStatement:
+                      FieldToMatch:
+                        UriPath: {}
+                      PositionalConstraint: STARTS_WITH
+                      SearchString: /api
+                      TextTransformations:
+                        - Priority: 0
+                          Type: NONE
+              RuleActionOverrides:
+                # UA vazio (curl/scripts) não é ataque por si só; deixa contar
+                # em vez de bloquear.
+                - Name: NoUserAgent_HEADER
+                  ActionToUse:
+                    Count: {}
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: aws-common-rules
+
+        - Name: aws-known-bad-inputs
+          Priority: 6
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesKnownBadInputsRuleSet
+              ScopeDownStatement:
+                NotStatement:
+                  Statement:
+                    ByteMatchStatement:
+                      FieldToMatch:
+                        UriPath: {}
+                      PositionalConstraint: STARTS_WITH
+                      SearchString: /api
+                      TextTransformations:
+                        - Priority: 0
+                          Type: NONE
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: aws-known-bad-inputs
+
+        # ------------------------------------------------------------------
+        # 6) Lista de reputação da AWS (IPs de botnet/scanner conhecidos).
+        #    Grátis. Não bloqueia VPN/Tor nem IP residencial.
+        # ------------------------------------------------------------------
+        - Name: aws-ip-reputation
+          Priority: 7
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesAmazonIpReputationList
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: aws-ip-reputation
+
+  # Logs do WAF: registra requisições bloqueadas/permitidas (IP, path, UA,
+  # regra) no CloudWatch Logs. Sem isso, o WAF só aparece como métrica agregada
+  # e não dá para ver QUEM foi bloqueado nem o que a borda está barrando.
+  # O nome do log group precisa começar com `aws-waf-logs-` (exigência da AWS).
+  PortfolioWafLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: aws-waf-logs-portfolio-${sls:stage}
+      RetentionInDays: 30
+
+  PortfolioWafLogging:
+    Type: AWS::WAFv2::LoggingConfiguration
+    Properties:
+      ResourceArn: !GetAtt PortfolioWebAcl.Arn
+      LogDestinationConfigs:
+        - !GetAtt PortfolioWafLogs.Arn
+      RedactedFields:
+        # Não grava o valor do cookie (não há cookie de sessão aqui, mas evita
+        # vazamento caso um dia exista).
+        - SingleHeader:
+            Name: cookie
+
+Outputs:
+  PortfolioWebAclId:
+    Value: !GetAtt PortfolioWebAcl.Arn
+    Export:
+      Name: PortfolioWebAclId

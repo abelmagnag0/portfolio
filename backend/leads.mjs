@@ -40,6 +40,55 @@ function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
+
+/**
+ * Texto da confirmação para quem escreveu, no idioma do formulário.
+ *
+ * A mensagem em si NÃO é reexibida — o e-mail é um recibo de que o contato
+ * chegou ao Abel, não uma cópia do que a pessoa escreveu. Cita o nome e o
+ * assunto, que é o mínimo para a pessoa reconhecer o próprio envio.
+ */
+function confirmationCopy(lang, name, subject) {
+  const first = String(name).trim().split(/\s+/)[0] || name;
+  const subj = subject || (lang === "en" ? "your message" : "sua mensagem");
+  if (lang === "en") {
+    return {
+      subject: "Message received — Abel Magnago",
+      text: [
+        `Hi ${first},`,
+        "",
+        `Thanks for reaching out about "${subj}". Your message arrived and Abel will reply to this address within one business day.`,
+        "",
+        "No need to resend it.",
+        "",
+        "— Abel Magnago",
+        "abel.dev.br",
+      ].join("\n"),
+      html: `<p>Hi ${escapeHtml(first)},</p>
+<p>Thanks for reaching out about <strong>${escapeHtml(subj)}</strong>. Your message arrived and Abel will reply to this address within one business day.</p>
+<p>No need to resend it.</p>
+<p>— Abel Magnago<br/><a href="https://abel.dev.br">abel.dev.br</a></p>`,
+    };
+  }
+  return {
+    subject: "Mensagem recebida — Abel Magnago",
+    text: [
+      `Olá, ${first}.`,
+      "",
+      `Obrigado pelo contato sobre "${subj}". Sua mensagem chegou e o Abel vai responder neste endereço em até um dia útil.`,
+      "",
+      "Não precisa reenviar.",
+      "",
+      "— Abel Magnago",
+      "abel.dev.br",
+    ].join("\n"),
+    html: `<p>Olá, ${escapeHtml(first)}.</p>
+<p>Obrigado pelo contato sobre <strong>${escapeHtml(subj)}</strong>. Sua mensagem chegou e o Abel vai responder neste endereço em até um dia útil.</p>
+<p>Não precisa reenviar.</p>
+<p>— Abel Magnago<br/><a href="https://abel.dev.br">abel.dev.br</a></p>`,
+  };
+}
+
 export const handler = async (event) => {
   const body = parseBody(event);
   if (!body) return badRequest("invalid body");
@@ -152,6 +201,31 @@ export const handler = async (event) => {
       );
     } catch (err) {
       console.error("leads: SES send failed (lead já salvo)", err);
+    }
+  }
+
+  // Confirmação para quem escreveu (best-effort, como a notificação).
+  if (sender) {
+    try {
+      const c = confirmationCopy(lead.lang, lead.name, lead.subject);
+      await ses.send(
+        new SendEmailCommand({
+          FromEmailAddress: sender,
+          Destination: { ToAddresses: [lead.email] },
+          ReplyToAddresses: [recipient || sender],
+          Content: {
+            Simple: {
+              Subject: { Data: c.subject, Charset: "UTF-8" },
+              Body: {
+                Text: { Charset: "UTF-8", Data: c.text },
+                Html: { Charset: "UTF-8", Data: c.html },
+              },
+            },
+          },
+        }),
+      );
+    } catch (err) {
+      console.error("leads: confirmation send failed (lead já salvo)", err);
     }
   }
 

@@ -1,0 +1,51 @@
+# Abel Magnago
+
+> Full Stack Engineer no Rio de Janeiro. Sistemas internos e regulados em produção, da infraestrutura ao produto: Node.js, TypeScript, React, Next.js, AWS, Docker, PostgreSQL, IA aplicada (RAG, Qdrant).
+
+Abel Magnago construiu e opera sistemas para governo, educação, jurídico e logística. O portfólio descreve, com números verificáveis, o problema, o que foi construído e o resultado de cada sistema — e publica o próprio código que gera a página.
+
+- Site: https://abel.dev.br
+- Português: https://abel.dev.br/pt
+- Inglês: https://abel.dev.br/
+- GitHub: https://github.com/abelmagnag0
+- LinkedIn: https://www.linkedin.com/in/abel-magnago1
+- Código deste site: https://github.com/abelmagnag0/portfolio
+
+## Perfil
+
+- Cargo: Full Stack Engineer
+- Local: Duque de Caxias · Rio de Janeiro, Brasil
+- Atual: Controladoria-Geral do Estado do Rio de Janeiro (CGE-RJ), desde Mai 2023
+- Áreas: governo digital, controle interno e auditoria, tecnologia jurídica, educação, logística
+- Idiomas: português (nativo), inglês (profissional)
+- Formação: Universidade Unigranrio | Afya
+- Certificado: Certificate in AI and Digital Transformation in Government, Saïd Business School, University of Oxford
+
+## Stack
+
+- Front-end: React, Next.js, TypeScript, Tailwind CSS
+- Back-end: Node.js, Express, REST, WebSockets, SOAP, JWT, OAuth, LDAP/SSO, PHP, Python
+- Dados: PostgreSQL, MySQL, MongoDB, DynamoDB
+- IA: LLMs, RAG, embeddings, busca vetorial (Qdrant), MCP, agentes de código
+- Cloud e operação: AWS (Lambda, S3, CloudFront, Route 53, Cognito, SQS, CloudFormation), Serverless Framework, Docker, GitHub Actions, CI/CD
+
+## Sistemas em produção
+
+- Sistema de auditoria do estado do Rio (CGE-RJ): auditoria, jurídico, controladoria e ouvidoria no mesmo dado; migração de PHP para Node.js sem parar a operação, deploy de 45 para 8 minutos, 500 mil+ requisições em uso diário.
+- Assistente de IA sobre documentos internos (CGE-RJ): OCR com Apache Tika, embeddings da OpenAI, busca vetorial no Qdrant com limiar de relevância e citação do arquivo de origem.
+- Assinador de documentos com SHA-256 (CGE-RJ): assinatura com hash e histórico auditável.
+- LDAP/SSO (CGE-RJ): autenticação única do órgão, ~500 servidores.
+- Plataforma de ensino (ProRaiz Sistema de Ensino): front-end de plataforma com 30 mil+ alunos ativos, migração de módulos legados e −40% no tempo de build.
+- Projetos em Prodígio Educação, Cursology, Extreme Digital Solutions e Raiz Educação.
+
+## Empresas e clientes
+
+Controladoria-Geral do Estado do Rio de Janeiro (CGE-RJ), Extreme Digital Solutions, ProRaiz Sistema de Ensino, Cursology, Prodígio Educação, ProEnem, ProMilitares, ProMedicina, Águia Logística, Breda e Bittencourt Advogados, Raiz Educação.
+
+## Buscar por
+
+Abel Magnago, engenheiro de software, desenvolvedor full stack, Full Stack Engineer, Rio de Janeiro, Node.js, TypeScript, React, Next.js, AWS, Docker, PostgreSQL, Qdrant, RAG, IA em produção, governo digital, controle interno, auditoria, tecnologia jurídica, educação, plataforma de ensino, migração de sistemas legados.
+
+## Sitemap
+
+- https://abel.dev.br/sitemap.xml

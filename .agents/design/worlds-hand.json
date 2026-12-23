@@ -1,0 +1,105 @@
+{
+  "seed": "b7d4a91c",
+  "hand": "local",
+  "note": "7 mundos derivados do universo de quem contrata/avalia um Full Stack Engineer que aplica IA em produção. Rut: a página que todo dev sênior entrega (foto, bio, skills em barras, timeline de empregos, grid de cards de projeto, 'Vamos conversar'). Oposto previsível: terminal verde-âmbar com ASCII e prompt de comando — também é o default da categoria.",
+  "candidates": [
+    {
+      "id": "trace-dispatch",
+      "name": "Trace Dispatch",
+      "form": "a distributed-tracing waterfall (Jaeger/Tempo): the whole career rendered as one request trace, with spans of different durations nested inside one another",
+      "spark": "The homepage is a single trace: a 5-year parent span at the top, child spans for each employer, nested grandchild spans for the systems he shipped, and the slow spans (45→8 min deploy, 500k requests) drawn to scale at the moment they matter.",
+      "system": [
+        "Palette/material: charcoal-black canvas (#0b0d10), span bars in muted slate with one water-blue for the active span, error-red only for incidents; hairline grid, zero shadows, monospace digits.",
+        "Type/composition: a fixed left rail of span names in tracked monospace, the waterfall fills the main area; type scales down inside spans as nesting deepens; headers are span labels, not hero titles.",
+        "Topology/navigation: scroll is time; the trace plays top-to-bottom, clicking a span expands its detail (dossier) in place and dims the rest of the trace.",
+        "Controls/state: hover highlights a span's ancestry; selecting floods the span bar with water-blue; a filter chip switches between 'systems' and 'career' traces.",
+        "Responsive/motion: on mobile the waterfall collapses to a vertical rail with duration bars in a narrow column; spans reveal in sequence on scroll, respecting reduced-motion."
+      ],
+      "webLeverage": "duration-to-width layout computed from real data, nested expandable spans, SVG connectors between parent and child spans, scroll-driven trace playback."
+    },
+    {
+      "id": "postmortem-brief",
+      "name": "Postmortem Brief",
+      "form": "an incident postmortem document: a fixed template with Summary, Impact, Timeline, Root Cause, and Action Items, printed in dense two-column memo style",
+      "spark": "Every project is a postmortem: 'Impact: legacy audit system took 45 minutes to deploy; now 8.' The timeline is a table of real dates, the action items are what he's shipping now.",
+      "system": [
+        "Palette/material: off-white memo paper (#f4f1e8), black ink, one red stamp for the severity badge and blue for links; a faint horizontal rule under each section header.",
+        "Type/composition: dense serif body in two columns, a small-cap label column on the left margin, one oversized pull-quote per section; numbered sections like a real incident template.",
+        "Topology/navigation: the document reads linearly like a report; a sticky index on the left with section numbers and severity flags for each project.",
+        "Controls/state: clicking a timeline entry opens the full project dossier; the 'current status' badge flips between 'resolved' and 'watching'.",
+        "Responsive/motion: two columns collapse to one on mobile; pull-quotes stay large but fit; no decorative motion beyond section rules drawing on scroll."
+      ],
+      "webLeverage": "CSS multi-column with real date tables, sticky section index, SVG severity stamps and small inline sparklines for before/after numbers."
+    },
+    {
+      "id": "ai-eval-dashboard",
+      "name": "Eval Run Sheet",
+      "form": "an LLM evaluation run: a spreadsheet of prompts, model outputs, and pass/fail rubric scores, with a summary bar of pass rates at the top",
+      "spark": "The site is one paper from an eval run: 'Task: build a government audit system with AI in the loop.' Each row shows an AI use (Claude, Copilot, Qwen, DeepSeek) and the reviewed outcome — pass or fail.",
+      "system": [
+        "Palette/material: near-white spreadsheeet ground (#fafafa), thin grey grid lines, a green pass column and amber review column; monospace numbers for every score.",
+        "Type/composition: dense table-first layout with fixed column headers; section headings styled like spreadsheet tabs at the top; one full-bleed summary bar with pass rate percentages in huge type.",
+        "Topology/navigation: horizontal tabs switch between 'Systems', 'Experience', and 'AI in the loop'; vertical scroll inside each tab's table; clicking a row expands the case dossier inline.",
+        "Controls/state: hover highlights row and column; filter chips for model (Claude/Copilot/Qwen); a toggle 'show only failures' changes the table without leaving the page.",
+        "Responsive/motion: on mobile the table becomes a stacked list of cards; the pass-rate bar stays sticky at top; no animation beyond a quick row expand."
+      ],
+      "webLeverage": "real HTML tables with sticky headers, filter state in URL hash, inline expandable rows, all data-driven from the existing work.data.ts."
+    },
+    {
+      "id": "call-graph",
+      "name": "Call Graph",
+      "form": "a static call graph / architecture diagram: boxes and typed arrows showing which service calls which, laid out on a blueprint grid",
+      "spark": "The site is the architecture diagram of Abel: a central 'engineer' node wired to 'infra', 'product', 'AI', 'gov systems', and each arrow is a real project with its stack typed on the line.",
+      "system": [
+        "Palette/material: blueprint navy background with white line-art; node borders in white 1px, arrows in dashed white; one accent yellow for the active path; grid dots at 24px.",
+        "Type/composition: labels set in a technical stencil/mono; large node boxes with project names, small edge labels with stacks; an exploded detail panel slides in from the right.",
+        "Topology/navigation: nodes are clickable regions; the path from 'engineer' to any deliverable lights up; scrolling zooms the graph into a detail section instead of a linear list.",
+        "Controls/state: hover on a node dims unrelated edges; click opens the dossier panel; 'focus' toggles zoom on a subgraph.",
+        "Responsive/motion: on mobile the graph reflows to a vertical topology list with expandable edges; zoom and pan are disabled below md."
+      ],
+      "webLeverage": "SVG with computed edge routing and focus states, pan/zoom on desktop, CSS-only re-layout on mobile."
+    },
+    {
+      "id": "ledger-register",
+      "name": "Ledger Register",
+      "form": "a double-entry ledger book: ruled columns for date, description, debit, credit, and a running balance, with a heavy cover and page edges",
+      "spark": "Every project is an entry: debit the hours, credit the outcome, and the running balance is his career equity. The cover is a stitched black ledger with gold foil title.",
+      "system": [
+        "Palette/material: black cloth-board cover, cream ruled pages (#f2ede0), ledger lines in pale blue, entries in dark ink with one red ink for 'loss' (failed attempts/rolled back), gold foil only on the cover title.",
+        "Type/composition: ruled table spans every section; column headers in small caps; a two-page spread layout on desktop (left = description, right = numbers); balance column right-aligned in tabular figures.",
+        "Topology/navigation: scroll flips pages; page numbers in the outer corner; navigation is the table of contents page at front.",
+        "Controls/state: hover a row shows the balance line; click opens the full case as an inserted leaf; entries marked resolved/active with small stamps.",
+        "Responsive/motion: spreads become single pages on mobile, rules stay; page-turn reveal on scroll, reduced-motion shows pages directly."
+      ],
+      "webLeverage": "CSS grid ledger tables, page-curl skippable via reduced-motion, tabular numerals from font-feature-settings."
+    },
+    {
+      "id": "field-notes",
+      "name": "Field Notes",
+      "form": "an engineer's field notebook: grid-paper pages, pencil diagrams, taped-in screenshots, handwritten margin notes, and numbered observations",
+      "spark": "The portfolio is a working notebook: page 1 is the claim, the next pages are taped-in screenshots from the systems with margin notes explaining decisions, and the last page is 'Contact' with a torn corner.",
+      "system": [
+        "Palette/material: off-white grid paper (#fbf9f3) with pale blue 5mm squares, graphite pencil tones, one red pencil accent for numbers; tape strips rendered as translucent beige rectangles.",
+        "Type/composition: a wide monospace/handwritten hybrid for notes (system mono for code snippets), loose grid alignment — elements sit slightly rotated like pasted photos; numbered observation headers.",
+        "Topology/navigation: notebook page navigation via a ruled index strip; sections are pages with 2-3 taped figures and margin annotations.",
+        "Controls/state: hover lifts a pasted figure slightly; clicking opens a zoomed view; toggles for 'notes' (annotations) on/off.",
+        "Responsive/motion: grid paper stays full-bleed on mobile with single-column notes; photos stack; no motion beyond a gentle lift."
+      ],
+      "webLeverage": "CSS grid-paper background via repeating-linear-gradient, CSS transforms for tilted photos, SVG tapes."
+    },
+    {
+      "id": "release-notes",
+      "name": "Changelog Runner",
+      "form": "a continuous release feed: every project is a release with a version tag, a diff-style summary, and an uptime bar of months shipped",
+      "spark": "The site opens on 'ABOUT' as version 2027.1: a release card with a semantic tag, a one-line changelog, and the stack badges; scrolling is scrolling back through versions.",
+      "system": [
+        "Palette/material: near-black ground (#111) with white type, mint-green status dots and blue version tags; diff blocks in green/red on darker panels, thin separators.",
+        "Type/composition: one column, version numbers in huge monospace at left, changelog text in compact sans; timeline on the far right with release dots; tags as chips.",
+        "Topology/navigation: reverse-chronological release list; each release expands into the full case (changed, added, removed).",
+        "Controls/state: status dot toggles live/archive; stack chips filter releases; expand/collapse all.",
+        "Responsive/motion: timeline rail collapses to left edge on mobile; version numbers shrink but stay monospaced; new releases slide in on scroll."
+      ],
+      "webLeverage": "CSS grid timeline, semantic version sorting from data, collapsible details elements."
+    }
+  ]
+}

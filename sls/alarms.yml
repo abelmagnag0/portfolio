@@ -1,0 +1,132 @@
+# Monitoramento — o "painel de alarme" da borda.
+#
+# Sem isso, os controles ficam invisíveis: o WAF bloqueia e ninguém sabe; a API
+# estoura o throttle e ninguém sabe; a Lambda erra e ninguém sabe. Tudo vira um
+# e-mail para o titular via SNS (confirme a inscrição uma vez).
+Resources:
+  PortfolioAlarmsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: portfolio-${sls:stage}-alarms
+      DisplayName: Portfolio alarms
+
+  PortfolioAlarmsSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref PortfolioAlarmsTopic
+      Protocol: email
+      Endpoint: ${self:custom.leadRecipient}
+
+  # WAF barrou alguma coisa (qualquer regra: rate limit, scanner, managed).
+  # O alerta é "> 0 em 5 min" porque qualquer bloqueio já é sinal de mau tráfego
+  # no site — e ter o log do WAF para investigar na sequência.
+  WafBlockedRequestsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: portfolio-${sls:stage}-waf-blocked
+      AlarmDescription: WAF bloqueou requisições na borda do portfolio.
+      Namespace: AWS/WAFV2
+      MetricName: BlockedRequests
+      Dimensions:
+        - Name: WebACL
+          Value: portfolio-${sls:stage}-edge
+        - Name: Rule
+          Value: ALL
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref PortfolioAlarmsTopic
+      OKActions:
+        - !Ref PortfolioAlarmsTopic
+
+  # Erro de servidor no CloudFront (5xx): normalmente é a API ou o S3 fora do ar.
+  CloudFront5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: portfolio-${sls:stage}-cloudfront-5xx
+      AlarmDescription: Taxa de 5xx do CloudFront acima de 5%.
+      Namespace: AWS/CloudFront
+      MetricName: 5xxErrorRate
+      Dimensions:
+        - Name: DistributionId
+          Value: !Ref PortfolioDistribution
+        - Name: Region
+          Value: Global
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref PortfolioAlarmsTopic
+
+  # API Gateway: throttle (429) — indica que o limite de requisições foi batido.
+  ApiGatewayThrottlesAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: portfolio-${sls:stage}-api-throttles
+      AlarmDescription: API Gateway está rejeitando requisições por throttle.
+      Namespace: AWS/ApiGateway
+      MetricName: Throttles
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref HttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 20
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref PortfolioAlarmsTopic
+
+  # API Gateway: 5xx (Lambda quebrada).
+  ApiGateway5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: portfolio-${sls:stage}-api-5xx
+      AlarmDescription: API Gateway respondendo 5xx (erro de Lambda/API).
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref HttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref PortfolioAlarmsTopic
+
+  # Lambda de leads: erro ao gravar lead ou enviar e-mail.
+  LeadsErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: portfolio-${sls:stage}-leads-errors
+      AlarmDescription: Lambda de contato com erros.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref LeadsLambdaFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref PortfolioAlarmsTopic
+
+Outputs:
+  PortfolioAlarmsTopicArn:
+    Value: !Ref PortfolioAlarmsTopic
+    Export:
+      Name: PortfolioAlarmsTopicArn

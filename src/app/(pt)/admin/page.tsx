@@ -51,6 +51,45 @@ type Stats = {
   leadsByStatus: { new: number; read: number; replied: number };
 };
 
+type TrafficPoint = { t: string; v: number };
+type TrafficBucket = { key: string; value: number };
+type Traffic = {
+  rangeDays: number;
+  distributionId: string;
+  cloudfront: {
+    requests: TrafficPoint[];
+    errors4xx: TrafficPoint[];
+    errors5xx: TrafficPoint[];
+    bytes: TrafficPoint[];
+  };
+  apiGateway: { errors4xx: TrafficPoint[]; requests: TrafficPoint[] };
+  accessLogs: null | {
+    files?: number;
+    lines?: number;
+    notFound?: number;
+    statuses?: TrafficBucket[];
+    paths?: TrafficBucket[];
+    methods?: TrafficBucket[];
+    ips?: TrafficBucket[];
+    userAgents?: TrafficBucket[];
+    error?: string;
+  };
+  waf?: null | {
+    totalBlocked: number;
+    blockedByRule?: TrafficBucket[];
+    recent?: {
+      t: number;
+      action: string;
+      rule: string;
+      ip: string;
+      uri: string;
+      ua: string;
+      country: string;
+    }[];
+    error?: string;
+  };
+};
+
 type Lead = {
   id: string;
   sk: string;
@@ -147,6 +186,7 @@ export default function AdminPage() {
   const [days, setDays] = React.useState(30);
   const [stats, setStats] = React.useState<Stats | null>(null);
   const [leads, setLeads] = React.useState<Lead[]>([]);
+  const [traffic, setTraffic] = React.useState<Traffic | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [expanded, setExpanded] = React.useState<string | null>(null);
 
@@ -231,16 +271,17 @@ export default function AdminPage() {
         Promise.all([
           apiFetch(`/api/admin/stats?days=${d}`, token),
           apiFetch(`/api/admin/leads?limit=100`, token),
+          apiFetch(`/api/admin/traffic?days=${d}`, token),
         ]);
 
       setLoading(true);
       try {
-        let [statsRes, leadsRes] = await request(current.accessToken);
+        let [statsRes, leadsRes, trafficRes] = await request(current.accessToken);
 
         // 401 pode ser só o access token vencendo com a aba parada. Tenta
         // renovar uma vez antes de derrubar a sessão; se o refresh também
         // falhar, aí sim o login é necessário.
-        if (statsRes.status === 401 || leadsRes.status === 401) {
+        if (statsRes.status === 401 || leadsRes.status === 401 || trafficRes.status === 401) {
           if (!config) {
             expireSession();
             return null;
@@ -252,8 +293,8 @@ export default function AdminPage() {
           }
           current = refreshed;
           setSession(refreshed);
-          [statsRes, leadsRes] = await request(refreshed.accessToken);
-          if (statsRes.status === 401 || leadsRes.status === 401) {
+          [statsRes, leadsRes, trafficRes] = await request(refreshed.accessToken);
+          if (statsRes.status === 401 || leadsRes.status === 401 || trafficRes.status === 401) {
             expireSession();
             return null;
           }
@@ -268,6 +309,9 @@ export default function AdminPage() {
         const leadsJson = (await leadsRes.json()) as { leads: Lead[] };
         setStats(statsJson);
         setLeads(leadsJson.leads || []);
+        if (trafficRes.ok) {
+          setTraffic((await trafficRes.json()) as Traffic);
+        }
         return current;
       } catch {
         // mantém a tela como está
@@ -480,6 +524,104 @@ export default function AdminPage() {
                 <Bars items={stats.languages} empty="Sem dados ainda." />
               </Panel>
             </div>
+
+            {traffic ? (
+              <Panel title={`Tráfego AWS · últimos ${traffic.rangeDays} dias`}>
+                {(() => {
+                  const sum = (arr: TrafficPoint[]) => arr.reduce((a, b) => a + b.v, 0);
+                  const cf = traffic.cloudfront;
+                  const statuses = traffic.accessLogs?.statuses ?? [];
+                  const paths = traffic.accessLogs?.paths ?? [];
+                  const ips = traffic.accessLogs?.ips ?? [];
+                  const userAgents = traffic.accessLogs?.userAgents ?? [];
+                  const notFound = traffic.accessLogs?.notFound ?? 0;
+                  const err = traffic.accessLogs && "error" in (traffic.accessLogs || {}) ? traffic.accessLogs.error : null;
+                  const waf = traffic.waf;
+                  return (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div className="rounded-lg bg-muted/50 p-3">
+                          <div className="text-sm text-muted-foreground">Requisições CloudFront</div>
+                          <div className="text-2xl font-semibold">{sum(cf.requests)}</div>
+                        </div>
+                        <div className="rounded-lg bg-muted/50 p-3">
+                          <div className="text-sm text-muted-foreground">Erros 4xx (média %)</div>
+                          <div className="text-2xl font-semibold">
+                            {cf.errors4xx.length ? Math.round(sum(cf.errors4xx) / cf.errors4xx.length) / 100 + "%" : "—"}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-muted/50 p-3">
+                          <div className="text-sm text-muted-foreground">Erros 5xx (média %)</div>
+                          <div className="text-2xl font-semibold">
+                            {cf.errors5xx.length ? Math.round(sum(cf.errors5xx) / cf.errors5xx.length) / 100 + "%" : "—"}
+                          </div>
+                        </div>
+                        <div className="rounded-lg bg-muted/50 p-3">
+                          <div className="text-sm text-muted-foreground">API Gateway (req.)</div>
+                          <div className="text-2xl font-semibold">{sum(traffic.apiGateway.requests)}</div>
+                        </div>
+                      </div>
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div>
+                          <div className="text-sm font-medium mb-2">Status dos acessos (access logs)</div>
+                          {statuses.length ? (
+                            <Bars items={statuses} empty="Sem dados." />
+                          ) : (
+                            <p className="text-xs text-muted-foreground">{err || "Access logs do CloudFront ainda não chegaram (pode levar até 1h após habilitar)."}</p>
+                          )}
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium mb-2">Rotas mais pedidas</div>
+                          {paths.length ? <Bars items={paths} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
+                        </div>
+                      </div>
+                      <div className="grid md:grid-cols-2 gap-4">
+                        <div>
+                          <div className="text-sm font-medium mb-2">IPs com mais requisições</div>
+                          {ips.length ? <Bars items={ips} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium mb-2">User agents</div>
+                          {userAgents.length ? <Bars items={userAgents} empty="Sem dados." /> : <p className="text-xs text-muted-foreground">Sem access logs ainda.</p>}
+                        </div>
+                      </div>
+                      {waf ? (
+                        <div className="space-y-3 border-t border-border pt-3">
+                          <div className="flex items-baseline justify-between gap-4">
+                            <div className="text-sm font-medium">WAF · bloqueios</div>
+                            <div className="text-sm text-muted-foreground">
+                              {waf.totalBlocked} em {traffic.rangeDays} dias
+                            </div>
+                          </div>
+                          {waf.blockedByRule?.length ? (
+                            <Bars items={waf.blockedByRule} empty="Sem dados." />
+                          ) : (
+                            <p className="text-xs text-muted-foreground">Nenhum bloqueio no período.</p>
+                          )}
+                          {waf.recent?.length ? (
+                            <ul className="space-y-1 text-xs">
+                              {waf.recent.map((e, i) => (
+                                <li key={`${e.t}-${i}`} className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-muted-foreground">
+                                  <span className="text-foreground">{new Date(e.t).toLocaleString("pt-BR")}</span>
+                                  <span>{e.rule}</span>
+                                  <span>{e.ip}</span>
+                                  <span className="truncate max-w-[28ch]">{e.uri}</span>
+                                  <span className="truncate max-w-[30ch] text-muted-foreground/70">{e.ua}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      <p className="text-xs text-muted-foreground">
+                        Dados do CloudWatch + S3 (access logs). {notFound ? `${notFound} requisições 404 nos logs recentes. ` : ""}
+                        O WAF na borda bloqueia IPs acima de 300 req/5min e /api/leads acima de 20 req/5min.
+                      </p>
+                    </div>
+                  );
+                })()}
+              </Panel>
+            ) : null}
 
             <Panel title={`Leads recebidos (${leads.length})`}>
               {leads.length === 0 ? (

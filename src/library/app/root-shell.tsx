@@ -15,38 +15,24 @@ import {
 } from "@/library/seo/site";
 import type { Lang } from "@/library/utils/dictionary";
 import { JsonLdScript, ProfilePageJsonLd } from "next-seo";
-import { JetBrains_Mono, Newsreader, Public_Sans } from "next/font/google";
+import { Archivo, Spline_Sans_Mono } from "next/font/google";
 import "../../app/globals.css";
 
 /**
- * Três famílias, três papéis — e uma distinção óbvia entre elas:
+ * Duas famílias, dois papéis — dark editorial:
  *
- *   Newsreader     → display. Serifa editorial com contraste alto. Só aparece
- *                    grande; é o que dá voz à página em vez de mais um grotesco.
- *   Public Sans    → corpo e interface. Neutra, assenta em 16-18px sem cansar.
- *   JetBrains Mono → números, rótulos de seção, stack, datas.
- *
- * Nada de Inter/Roboto/system-ui como fonte principal: é o primeiro sintoma de
- * página gerada por máquina. O fallback abaixo existe para o FOUT em conexão
- * ruim, não como escolha.
+ *   Archivo           → display e corpo.
+ *   Spline Sans Mono  → datas, períodos e números tabulares.
  */
-// Só o eixo normal: a itálica nunca é usada em nenhuma regra de estilo, e
-// pedi-la fazia o Next pré-carregar mais um arquivo de 63 kB em toda visita —
-// o maior dos quatro, baixado com prioridade alta para não ser lido.
-const display = Newsreader({
-  variable: "--font-newsreader",
+const display = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap",
 });
 
-const body = Public_Sans({
-  variable: "--font-public-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const mono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
+const mono = Spline_Sans_Mono({
+  variable: "--font-spline-mono",
   subsets: ["latin"],
   display: "swap",
 });
@@ -55,16 +41,14 @@ const mono = JetBrains_Mono({
  * Aplica o tema antes do primeiro paint e instala o toggle por delegação,
  * sem depender da hidratação do React.
  *
- * O padrão é o escuro — a página é desenhada em cinza quase preto. O claro
- * (papel quente) continua existindo e vence quando o visitante o escolheu
- * antes (localStorage) ou quando o sistema operacional pede claro.
+ * O padrão é o claro (papel sulfite). O escuro (registro noturno) continua
+ * existindo e vence quando o visitante o escolheu antes (localStorage).
  */
 const THEME_SCRIPT = `(() => { try {
   const r = document.documentElement;
   const getStored = () => (localStorage.getItem('theme'));
-  const prefersLight = () => (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
-  const apply = (t) => { r.classList.remove('dark', 'light'); r.classList.add(t === 'light' ? 'light' : 'dark'); };
-  const initial = (() => { const s = getStored(); if (s === 'light' || s === 'dark') return s; return prefersLight() ? 'light' : 'dark'; })();
+    const apply = (t) => { r.classList.remove('dark', 'light'); r.classList.add(t === 'light' ? 'light' : 'dark'); };
+  const initial = (() => { const s = getStored(); if (s === 'light' || s === 'dark') return s; return 'light'; })();
   apply(initial);
   document.addEventListener('click', (e) => {
     const btn = (e.target && (e.target.closest ? e.target.closest('[data-theme-toggle]') : null));
@@ -84,9 +68,12 @@ const THEME_SCRIPT = `(() => { try {
 export function RootShell({
   lang,
   children,
+  analytics = true,
 }: {
   lang: Lang;
   children: React.ReactNode;
+  /** Desliga o analytics (ex.: página 404 — não é visita real). */
+  analytics?: boolean;
 }) {
   const description = lang === "en" ? SITE_DESCRIPTION_EN : SITE_DESCRIPTION;
   const sameAs = [SOCIAL.github, SOCIAL.linkedin];
@@ -95,7 +82,7 @@ export function RootShell({
     <html
       lang={lang}
       suppressHydrationWarning
-      className={`${display.variable} ${body.variable} ${mono.variable}`}
+      className={`${display.variable} ${mono.variable} light`}
     >
       <body className="antialiased">
         {/* JSON-LD global: página de perfil da pessoa (ideal para portfólio pessoal) */}
@@ -171,7 +158,7 @@ export function RootShell({
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <SettingsProvider initialLang={lang}>
-          <Analytics />
+          {analytics ? <Analytics /> : null}
           {children}
         </SettingsProvider>
       </body>

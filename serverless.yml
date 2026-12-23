@@ -17,12 +17,11 @@ provider:
   memorySize: 128
   httpApi:
     cors:
-      allowedOrigins:
-        - ${self:custom.siteUrl}
-        - https://www.${self:custom.domainName}
-        - http://localhost:3000
-        - http://localhost:3100
-        - http://localhost:4321
+      # As origens de desenvolvimento só entram quando o deploy é pedido com
+      # `ALLOW_DEV_ORIGINS=1` (ex.: `ALLOW_DEV_ORIGINS=1 npx sls deploy`).
+      # Produção fica restrita ao domínio do site.
+      allowedOrigins: ${self:custom.corsOrigins}
+      # lista dinâmica de dev fica em `custom.corsOrigins` (acima)
       allowedMethods:
         - GET
         - POST
@@ -46,6 +45,9 @@ provider:
   environment:
     EVENTS_TABLE: !Ref PortfolioEventsTable
     LEADS_TABLE: !Ref PortfolioLeadsTable
+    CF_DISTRIBUTION_ID: !Ref PortfolioDistribution
+    CF_LOG_BUCKET: !Ref PortfolioLogsBucket
+    CF_LOG_PREFIX: cdn/
     LEAD_RECIPIENT: ${self:custom.leadRecipient}
     SES_SENDER: ${self:custom.sesSender}
     # Região do SES: identidades verificadas + produção habilitada em sa-east-1.
@@ -54,6 +56,9 @@ provider:
     # montar a URL da hosted UI. Não existe segredo de aplicação aqui.
     COGNITO_HOST: !Sub '${self:service}-${sls:stage}-admin.auth.${AWS::Region}.amazoncognito.com'
     COGNITO_CLIENT_ID: !Ref AdminUserPoolClient
+    # Nome do WebACL e do log group do WAF, para o painel mostrar bloqueios.
+    WAF_WEB_ACL: !Sub '${self:service}-${sls:stage}-edge'
+    WAF_LOG_GROUP: !Sub 'aws-waf-logs-${self:service}-${sls:stage}'
   iam:
     role:
       statements:
@@ -70,7 +75,28 @@ provider:
         - Effect: Allow
           Action:
             - ses:SendEmail
+          Resource:
+            - !Sub 'arn:aws:ses:${self:custom.sesRegion}:${aws:accountId}:identity/${self:custom.domainName}'
+        - Effect: Allow
+          Action:
+            - cloudwatch:GetMetricStatistics
+            - cloudwatch:ListMetrics
           Resource: '*'
+        - Effect: Allow
+          Action:
+            - s3:ListBucket
+            - s3:GetObject
+          Resource:
+            - !GetAtt PortfolioLogsBucket.Arn
+            - !Sub '${PortfolioLogsBucket.Arn}/*'
+        - Effect: Allow
+          Action:
+            - logs:FilterLogEvents
+            - logs:GetLogEvents
+            - logs:DescribeLogStreams
+          Resource:
+            - !Sub 'arn:aws:logs:${aws:region}:${aws:accountId}:log-group:aws-waf-logs-${self:service}-${sls:stage}:*'
+            - !Sub 'arn:aws:logs:${aws:region}:${aws:accountId}:log-group:aws-waf-logs-${self:service}-${sls:stage}'
 
 custom:
   domainName: abel.dev.br
@@ -83,6 +109,12 @@ custom:
   sesSender: no-reply@abel.dev.br
   # SES de sa-east-1: abel.dev.br e o destinatário já verificados, sem sandbox.
   sesRegion: sa-east-1
+  # CORS: produção só aceita o domínio do site. Para testar em localhost, use
+  # um stage separado (ex.: `npx sls deploy --stage local`) em vez de abrir a
+  # produção para origens HTTP de desenvolvimento.
+  corsOrigins:
+    - https://abel.dev.br
+    - https://www.abel.dev.br
 
 # Empacota apenas as Lambdas já bundladas (mantém o zip pequeno e o deploy rápido).
 package:
@@ -128,6 +160,15 @@ functions:
           method: GET
           authorizer: adminJwt
 
+  adminTraffic:
+    handler: dist-api/admin-traffic.handler
+    description: Métricas do CloudFront/API Gateway e access logs para o painel.
+    events:
+      - httpApi:
+          path: /api/admin/traffic
+          method: GET
+          authorizer: adminJwt
+
   adminLeads:
     handler: dist-api/admin-leads.handler
     description: Lista e atualiza o status dos leads no painel admin.
@@ -149,7 +190,10 @@ resources:
   - ${file(./sls/cognito.yml)}
   - ${file(./sls/acm.yml)}
   - ${file(./sls/s3.yml)}
+  - ${file(./sls/logs.yml)}
+  - ${file(./sls/waf.yml)}
   - ${file(./sls/dynamodb.yml)}
   - ${file(./sls/cloudfront.yml)}
   - ${file(./sls/route53.yml)}
   - ${file(./sls/api-throttling.yml)}
+  - ${file(./sls/alarms.yml)}

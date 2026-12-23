@@ -263,6 +263,19 @@ first-time setup below covers that.
   injection. Public routes are throttled at the gateway before the Lambda runs:
   5 req/s (burst 10) for the contact form, 20 req/s for analytics, and a 50 req/s
   ceiling for the API as a whole.
+- **Edge shield (WAF)**: 300 req/5min per IP overall, 20 req/5min on
+  `/api/leads`, 120 req/5min on `/api/track`; common scanner probes
+  (`.php`, `.env`, `.git`, `wp-*`, `xmlrpc`, etc.) get a bare 404 before they
+  reach CloudFront. AWS managed rule groups (`CommonRuleSet`,
+  `KnownBadInputs`) apply to the static site only — `/api/*` is excluded so a
+  customer's free-text message can't trip an XSS/LFI rule and lose a lead; the
+  Amazon IP-reputation list applies everywhere. WAF logs go to
+  `aws-waf-logs-portfolio-dev` (30 days, cookie redacted).
+- **Alarms**: SNS email (`leadRecipient`) on WAF blocks, CloudFront 5xx, API
+  Gateway throttles/5xx and leads Lambda errors (`sls/alarms.yml`). The email
+  subscription needs one confirmation click after the first deploy.
+- 404 pages do not track analytics (bots probing nonexistent paths used to
+  inflate the visit counts).
 
 ## SEO and performance
 
@@ -326,11 +339,13 @@ host can't corrupt a dev server that's running. There's also a `Dockerfile`
 with a self-contained build for when you don't want to depend on the host's
 `node_modules`.
 
-> Locally, `/api/*` doesn't exist, so analytics fail silently and admin login
-> won't connect. For a full preview, point `NEXT_PUBLIC_API_BASE` at a local API
-> or deploy. The Cognito pool accepts callbacks on `localhost:3000`, `:3100` and
-> `:4321`; another port must be added to `CallbackURLs`/`LogoutURLs` in
-> `sls/cognito.yml`.
+> In `next dev`, `/api/*` is proxied to the published API
+> (`https://abel.dev.br` by default — override with `API_PROXY_TARGET`), so
+> `/admin` works locally without CORS: `/api/config` and `/api/admin/*` are
+> same-origin. The proxy only exists in development (`output: export` rejects
+> rewrites), so rebuild/publish for production. The Cognito pool accepts
+> callbacks on `localhost:3000`, `:3100` and `:4321`; another port must be added
+> to `CallbackURLs`/`LogoutURLs` in `sls/cognito.yml`.
 
 ## First-time setup
 

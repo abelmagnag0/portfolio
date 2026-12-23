@@ -102,6 +102,8 @@ const serifStack = found
   : "Georgia, 'DejaVu Serif', 'Liberation Serif', serif";
 const monoStack = found ? "'JetBrains Mono', monospace" : "ui-monospace, 'DejaVu Sans Mono', monospace";
 
+const MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><g fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="butt" stroke-linejoin="miter"><path d="M10 78 L36 12 L62 78"/><path d="M21 56 L51 56" stroke-width="6"/><path d="M62 78 L62 30 L71 54 L80 30 L80 78"/></g><path d="M8 88 L88 88" stroke="#E06A55" stroke-width="2"/></svg>`;
+
 const buildHtml = (card) => `<!doctype html>
 <html><head><meta charset="utf-8"><style>
 ${fontFaces}
@@ -124,9 +126,8 @@ body{
 .faint{color:#8A8A85}
 .rule{height:1px;background:rgba(255,255,255,.18);width:100%}
 .brand{display:flex;align-items:center;gap:18px}
-.mark{width:44px;height:44px;background:#1B3FBF;color:#FFFFFF;border-radius:5px;
-  display:flex;align-items:center;justify-content:center;
-  font-size:23px;font-weight:500;letter-spacing:-1px}
+.mark{width:48px;height:48px;display:block;flex:none}
+.mark svg{display:block;width:100%;height:100%}
 h1{font-size:82px;line-height:1.03;letter-spacing:-.025em;font-weight:400;color:#FFFFFF}
 .foot{display:flex;align-items:baseline;justify-content:space-between}
 </style></head>
@@ -135,7 +136,7 @@ h1{font-size:82px;line-height:1.03;letter-spacing:-.025em;font-weight:400;color:
     <div>
       <div class="row">
         <div class="brand">
-          <div class="mark">AM</div>
+          <div class="mark">__MARK__</div>
           <span class="mono">${card.name}</span>
         </div>
         <span class="mono faint">${card.role}</span>
@@ -153,7 +154,7 @@ h1{font-size:82px;line-height:1.03;letter-spacing:-.025em;font-weight:400;color:
       </div>
     </div>
   </div>
-</body></html>`;
+</body></html>`.replace('__MARK__', MARK_SVG);
 
 for (const card of CARDS) {
   const htmlPath = join(root, `.next/og-card-${card.file.replace(/[^a-z0-9]/gi, '_')}.html`);

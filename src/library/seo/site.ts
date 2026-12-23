@@ -10,11 +10,11 @@ export const SITE_NAME = "Abel Magnago" as const;
  * de exagero que aparece na primeira entrevista técnica e custa a vaga inteira,
  * então a descrição foi realinhada ao que ele realmente entrega.
  */
-export const ROLE = "Engenheiro de Software" as const;
-export const ROLE_EN = "Software Engineer" as const;
+export const ROLE = "Full Stack Engineer" as const;
+export const ROLE_EN = "Full Stack Engineer" as const;
 
 export const SITE_DESCRIPTION =
-  "Engenheiro de Software no Rio de Janeiro: Node.js, TypeScript, React e AWS, sistemas de governo, jurídico e educação e IA em produção." as const;
+  "Full Stack Engineer no Rio de Janeiro: Node.js, TypeScript, React e AWS, da infraestrutura ao produto, com IA aplicada em produção." as const;
 export const SITE_DESCRIPTION_EN =
   "Software Engineer in Rio de Janeiro: Node.js, TypeScript, React and AWS, government, legal and education systems, and AI in production." as const;
 
@@ -104,9 +104,9 @@ export function localeBase(lang: "pt-BR" | "en"): string {
  * Google aprende a ignorar. Atualize esta data quando o texto, os projetos ou
  * os dados do site mudarem de fato.
  */
-export const CONTENT_LAST_MODIFIED = "2026-10-29" as const;
+export const CONTENT_LAST_MODIFIED = "2026-12-23" as const;
 
-export const OG_ALT = `${SITE_NAME} · Engenheiro de Software` as const;
+export const OG_ALT = `${SITE_NAME} · Full Stack Engineer` as const;
 export const OG_ALT_EN = `${SITE_NAME} · Software Engineer` as const;
 
 /**

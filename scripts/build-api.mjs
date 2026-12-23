@@ -14,6 +14,7 @@ const ENTRIES = [
   "backend/admin-config.mjs",
   "backend/admin-stats.mjs",
   "backend/admin-leads.mjs",
+  "backend/admin-traffic.mjs",
 ];
 
 const OUTDIR = "dist-api";

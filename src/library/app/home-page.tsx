@@ -1,31 +1,23 @@
 import { AnchorNav } from '@/library/sections/anchor-nav';
-import { CapabilitiesSection } from '@/library/sections/capabilities';
 import { ContactSection } from '@/library/sections/contact';
 import { CoverSection } from '@/library/sections/cover';
-import { CredentialsSection } from '@/library/sections/credentials';
-import { DecisionsProvider } from '@/library/sections/decisions';
-import { ExperienceSection } from '@/library/sections/experience';
+import { CompaniesSection } from '@/library/sections/companies';
+import { ProofSection } from '@/library/sections/proof';
+import { SummarySection } from '@/library/sections/summary';
 import { Footer } from '@/library/sections/footer';
-import { HeroSection } from '@/library/sections/hero';
-import { SourceSection } from '@/library/sections/source';
-import { TechMarquee } from '@/library/sections/tech-marquee';
-import { WorkSection } from '@/library/sections/work';
-import { workData } from '@/library/sections/work.data';
 import { NavigationJsonLd } from '@/library/seo/navigation-jsonld';
 import { WebsiteJsonLd } from '@/library/seo/website-jsonld';
 import { WorkJsonLd } from '@/library/seo/work-jsonld';
+import { workData } from '@/library/sections/work.data';
 import type { Lang } from '@/library/utils/dictionary';
 
 /**
- * A página inicial, em um lugar só.
+ * A página inicial — uma página só, curta e editorial:
  *
- * Antes existiam dois arquivos quase idênticos (`(pt)/page.tsx` e
- * `(en)/en/page.tsx`) que precisavam ser editados em par — divergência
- * garantida. Agora as duas rotas são uma linha: passam o idioma e pronto.
+ *   Abertura → Empresas → O que mudou → Contato
  *
- * Tudo aqui é server component. O idioma entra por prop em vez de vir de
- * contexto no cliente, então o HTML sai correto e completo no build, sem
- * depender de hidratação para trocar texto.
+ * Tudo é server component; o idioma entra por prop, então o HTML sai
+ * completo no build.
  */
 export function HomePage({ lang }: { lang: Lang }) {
   return (
@@ -35,23 +27,15 @@ export function HomePage({ lang }: { lang: Lang }) {
       <WorkJsonLd work={workData} lang={lang} />
 
       <div className="min-h-screen">
-        {/* Camada de decisões: o provider é da página (não do root-shell) porque
-            as notas só existem na home — nem a página admin nem o 404 as têm. */}
-        <DecisionsProvider>
-          <AnchorNav />
-          <main id="content">
-            <CoverSection lang={lang} />
-            <HeroSection lang={lang} />
-            <TechMarquee />
-            <WorkSection lang={lang} />
-            <ExperienceSection lang={lang} />
-            <CredentialsSection lang={lang} />
-            <CapabilitiesSection lang={lang} />
-            <SourceSection lang={lang} />
-            <ContactSection lang={lang} />
-          </main>
-          <Footer lang={lang} />
-        </DecisionsProvider>
+        <AnchorNav />
+        <main id="content">
+          <CoverSection lang={lang} />
+          <CompaniesSection lang={lang} />
+          <ProofSection lang={lang} />
+          <SummarySection lang={lang} />
+          <ContactSection lang={lang} />
+        </main>
+        <Footer lang={lang} />
       </div>
     </>
   );

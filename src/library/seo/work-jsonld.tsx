@@ -11,8 +11,10 @@ type Props = {
 
 /**
  * ItemList de cases como CreativeWork, para o Google entender o conteúdo da
- * página e os setores atendidos. As URLs apontam para as âncoras reais
- * (`#work-<key>`), criadas pelos `id` em `work.tsx`.
+ * página e os setores atendidos. A seção de projetos não está montada na home
+ * (o site é uma página curta), então cada item aponta para a própria página,
+ * não para uma âncora que não existe — URL quebrada em dado estruturado é
+ * sinal negativo.
  */
 export function WorkJsonLd({ work, lang = "pt-BR" }: Props) {
   const base = localeBase(lang);
@@ -22,7 +24,7 @@ export function WorkJsonLd({ work, lang = "pt-BR" }: Props) {
     return {
       "@type": "ListItem",
       position: idx + 1,
-      url: `${base}/#work-${item.key}`,
+      url: base,
       item: {
         "@type": "CreativeWork",
         name: item.client,

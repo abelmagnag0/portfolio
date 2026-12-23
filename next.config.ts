@@ -16,4 +16,20 @@ const nextConfig: NextConfig = {
   },
 };
 
+// Em `next dev` o export estático não existe: `/api/*` não é servido pela
+// mesma origem, então o admin não acha o /api/config e o login fica
+// "não configurado". Aqui o dev server faz proxy de `/api/*` para a API
+// publicada (CloudFront), o que mantém tudo same-origin no navegador — sem
+// precisar de CORS na API. `output: export` não aceita rewrites, então isso
+// vale só em desenvolvimento (`next build` roda com NODE_ENV=production).
+if (process.env.NODE_ENV === 'development') {
+  const apiTarget = (process.env.API_PROXY_TARGET ?? 'https://abel.dev.br').replace(/\/$/, '');
+  nextConfig.rewrites = async () => [
+    {
+      source: '/api/:path*',
+      destination: `${apiTarget}/api/:path*`,
+    },
+  ];
+}
+
 export default nextConfig;

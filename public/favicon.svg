@@ -1,15 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Abel Magnago">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Abel Magnago">
   <title>Abel Magnago</title>
-  <rect width="64" height="64" rx="6" fill="#1B3FBF"/>
-  <text
-    x="32"
-    y="32"
-    text-anchor="middle"
-    dominant-baseline="central"
-    font-family="Newsreader, Georgia, 'Times New Roman', serif"
-    font-size="31"
-    font-weight="500"
-    letter-spacing="-1.5"
-    fill="#FFFDF8"
-  >AM</text>
+  <style>
+    .bg { fill: #faf8f4; }
+    .ink { stroke: #191714; }
+    .rule { stroke: #c2351f; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #14120f; }
+      .ink { stroke: #f0ece4; }
+      .rule { stroke: #ff6b4a; }
+    }
+  </style>
+  <rect class="bg" width="96" height="96"/>
+  <g class="ink" fill="none" stroke-width="7" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M10 78 L36 12 L62 78"/>
+    <path d="M21 56 L51 56" stroke-width="6"/>
+    <path d="M62 78 L62 30 L71 54 L80 30 L80 78"/>
+  </g>
+  <path class="rule" d="M8 88 L88 88" stroke-width="2"/>
 </svg>

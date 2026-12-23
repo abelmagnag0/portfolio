@@ -114,14 +114,11 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  // Acompanha o tema do site em vez de fixar um azul que não existe mais na
-  // paleta: barra do navegador clara sobre o papel, escura sobre o escuro.
-  // O escuro é o tema padrão, e o valor é o `--paper` de `globals.css`
-  // (#131313) — não um quase-preto inventado aqui, que deixaria a barra do
-  // navegador com um degrau visível contra a página.
+  // Acompanha o tema do site: papel sulfite claro no tema padrão, papel
+  // escuro no registro noturno — os mesmos `--paper` de `globals.css`.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f5ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#131313" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f5f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#16181b" },
   ],
 };
 

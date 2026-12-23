@@ -14,26 +14,20 @@ export function NavigationJsonLd({ lang = "pt-BR" }: { lang?: Lang }) {
 
   const navItems = [
     { name: en ? "Home" : "Início", alternateName: en ? "Início" : "Home", hash: "#home" },
-    { name: en ? "Projects" : "Projetos", alternateName: en ? "Projetos" : "Projects", hash: "#work" },
     {
-      name: en ? "Experience" : "Experiência",
-      alternateName: en ? "Experiência" : "Experience",
+      name: en ? "Companies" : "Empresas",
+      alternateName: en ? "Empresas" : "Companies",
       hash: "#experience",
     },
     {
-      name: en ? "Education" : "Formação",
-      alternateName: en ? "Formação" : "Education",
-      hash: "#credentials",
+      name: en ? "Results" : "Resultados",
+      alternateName: en ? "Resultados" : "Results",
+      hash: "#proof",
     },
     {
-      name: en ? "Stack" : "Stack",
-      alternateName: en ? "Stack" : "Stack",
-      hash: "#capabilities",
-    },
-    {
-      name: en ? "Code" : "Código",
-      alternateName: en ? "Código" : "Code",
-      hash: "#source",
+      name: en ? "Summary" : "Resumo",
+      alternateName: en ? "Resumo" : "Summary",
+      hash: "#summary",
     },
     { name: en ? "Contact" : "Contato", alternateName: en ? "Contato" : "Contact", hash: "#contact" },
   ];

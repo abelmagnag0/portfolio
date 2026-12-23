@@ -87,7 +87,7 @@ export function WorkDossier({
     setShot((current) => (current + delta + gallery.length) % gallery.length);
 
   const navButton =
-    'grid size-7 place-items-center border border-rule text-ink-soft transition-colors hover:border-rule-strong hover:text-ink';
+    'grid size-11 place-items-center border border-rule text-ink-soft transition-colors hover:border-rule-strong hover:text-ink';
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex justify-end">
@@ -104,21 +104,21 @@ export function WorkDossier({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="panel-in relative flex h-full w-full max-w-3xl flex-col overflow-y-auto overscroll-contain border-l border-rule-strong bg-paper outline-none"
+        className="relative flex h-full w-full max-w-3xl flex-col overflow-y-auto overscroll-contain border-l border-rule-strong bg-paper outline-none"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-end gap-4 border-b border-rule bg-paper/92 px-5 py-3 backdrop-blur-md lg:px-8">
+        <div className="sticky top-0 z-10 flex items-center justify-end gap-4 border-b border-rule bg-paper px-5 py-3 lg:px-8">
           <button
             type="button"
             onClick={onClose}
             aria-label={copy.close_label}
-            className="grid size-8 place-items-center border border-rule text-lg leading-none text-ink-soft transition-colors hover:border-rule-strong hover:text-ink"
+            className="grid size-11 place-items-center border border-rule text-lg leading-none text-ink-soft transition-colors hover:border-rule-strong hover:text-ink"
           >
             <span aria-hidden="true">×</span>
           </button>
         </div>
 
         <div className="px-5 pt-8 pb-16 lg:px-8 lg:pt-10">
-          <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-ink-faint">
+          <p className="mono-num text-[0.6875rem] uppercase tracking-[0.14em] text-ink-faint">
             {content.subtitle} · {content.period}
           </p>
 
@@ -128,7 +128,7 @@ export function WorkDossier({
 
           <div className="mt-5 flex items-center gap-4">
             {item.logo ? (
-              <span className="shrink-0 bg-white p-2">
+              <span className="shrink-0 bg-paper-raised p-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={item.logo.src}
@@ -141,7 +141,7 @@ export function WorkDossier({
                 />
               </span>
             ) : null}
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-faint">
+            <p className="mono-num text-xs text-ink-faint">
               {item.client}
               {item.via ? <span> · {item.via}</span> : null}
             </p>
@@ -164,7 +164,7 @@ export function WorkDossier({
               </div>
 
               <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-                <span className="font-mono text-xs text-ink-faint">
+                <span className="mono-num text-xs text-ink-faint">
                   {shot + 1} {copy.gallery_counter} {gallery.length} · {copy.gallery_label}
                 </span>
 
@@ -195,19 +195,19 @@ export function WorkDossier({
           <p className="mt-10 text-base text-ink-soft">{content.problem}</p>
 
           <div className="mt-10 border-t border-rule pt-5">
-            <span className="eyebrow">{copy.role_label}</span>
+            <span className="seat-mark">{copy.role_label}</span>
             <p className="mt-3 text-sm text-ink-soft">{content.role}</p>
           </div>
 
           <div className="mt-8 border-t border-rule pt-5">
-            <span className="eyebrow">{copy.outcome_label}</span>
+            <span className="seat-mark">{copy.outcome_label}</span>
             <dl className="mt-4 grid gap-px bg-rule">
               {content.outcomes.map((outcome) => (
                 <div
                   key={outcome.metric}
                   className="grid gap-1 bg-paper py-2.5 sm:grid-cols-[9.5rem_1fr] sm:gap-5"
                 >
-                  <dt className="font-mono text-xs uppercase tracking-[0.08em] text-ink">
+                  <dt className="mono-num text-xs font-medium text-ink">
                     {outcome.metric}
                   </dt>
                   <dd className="text-sm text-ink-soft">{outcome.text}</dd>
@@ -217,8 +217,8 @@ export function WorkDossier({
           </div>
 
           <div className="mt-8 border-t border-rule pt-5">
-            <span className="eyebrow">{copy.stack_label}</span>
-            <p className="mt-3 font-mono text-xs leading-relaxed text-ink-soft">
+            <span className="seat-mark">{copy.stack_label}</span>
+            <p className="mt-3 mono-num text-xs leading-relaxed text-ink-soft">
               {(lang === 'en' && item.stack_en ? item.stack_en : item.stack).join(' · ')}
             </p>
           </div>

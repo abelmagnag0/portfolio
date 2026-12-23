@@ -64,9 +64,9 @@ export const workData: WorkCase[] = [
     subtitle: 'Governo · controle interno',
     period: 'Mai 2023 – atual',
     problem:
-      'O fluxo de auditoria estava espalhado em três lugares: relatório em um sistema, parecer jurídico em outro, controle de benefício em planilha. Para saber onde cada peça estava, alguém precisava lembrar.',
+      'O fluxo de auditoria estava em três lugares: relatório em um sistema, parecer jurídico em outro, controle de benefício em planilha. Para achar cada peça, alguém tinha que lembrar onde ela estava.',
     role:
-      'Fiz o levantamento com auditores e jurídico, o modelo de dados, a API, a autenticação por perfil, o front-end e o deploy em container. Depois conduzi a migração do PHP para Node.js, que é a versão em uso. Também montei a camada de busca e os guardrails de um assistente de IA que responde perguntas sobre os documentos internos: corte do texto em blocos, busca vetorial no Qdrant, citação do arquivo de origem e validação da entrada.',
+      'Fiz o levantamento com auditores e jurídico, o modelo de dados, a API, a autenticação por perfil, o front-end e o deploy em container. Depois migrei do PHP para Node.js, que é a versão em uso. Montei também a busca e os limites do assistente de IA que responde sobre os documentos internos: texto em blocos, busca vetorial no Qdrant, citação do arquivo de origem e validação da entrada.',
     outcomes: [
       {
         metric: 'PHP → Node.js',
@@ -138,9 +138,9 @@ export const workData: WorkCase[] = [
     subtitle: 'Educação · EAD white-label',
     period: 'Jun 2022 – Mar 2025',
     problem:
-      'Cada franqueado queria a própria escola digital, e manter um código por cliente não escala.',
+      'Cada franqueado queria a própria escola digital, e manter um código por cliente não dava.',
     role:
-      'Desenhei a arquitetura multi-tenant, juntei os módulos que dava para compartilhar e conduzi a migração dos módulos legados para React, um por vez, sem parar feature em produção.',
+      'Desenhei a arquitetura multi-tenant, juntei os módulos que dava para compartilhar e migrei os módulos legados para React, um por vez, sem parar feature em produção.',
     outcomes: [
       {
         metric: '1 núcleo',
@@ -195,9 +195,9 @@ export const workData: WorkCase[] = [
     subtitle: 'Educação · rede RAIZ',
     period: 'Jun 2024 – Dez 2025',
     problem:
-      'Coordenação pedagógica e comercial olhavam pedaços diferentes da mesma coisa: matrícula em um sistema, financeiro em outro, indicador pedagógico em planilha.',
+      'Coordenação pedagógica e comercial olhavam pedaços diferentes do mesmo aluno: matrícula em um sistema, financeiro em outro, indicador pedagógico em planilha.',
     role:
-      'Liderei o front-end de uma plataforma com mais de 30 mil alunos ativos: backlog, pipeline do sprint ao release e a migração dos módulos legados que cortou 40% do tempo de build.',
+      'Liderei o front-end de uma plataforma com mais de 30 mil alunos ativos: backlog, pipeline do sprint ao release e a migração dos módulos legados, que cortou 40% do tempo de build.',
     outcomes: [
       {
         metric: '−40%',
@@ -209,7 +209,7 @@ export const workData: WorkCase[] = [
       },
       {
         metric: 'Mesmo dado',
-        text: 'Coordenação e comercial passaram a decidir sobre a mesma fonte.',
+        text: 'Coordenação e comercial passaram a usar a mesma fonte.',
       },
     ],
     stack: ['Next.js', 'React', 'TypeScript', 'Storybook', 'Node.js', 'Firebase', 'PostgreSQL'],
@@ -253,7 +253,7 @@ export const workData: WorkCase[] = [
     subtitle: 'Educação · LMS',
     period: 'Mar 2026 – Set 2026',
     problem:
-      'A Cursology vende curso de criador conhecido por assinatura: checkout, catálogo, player, certificado e app, tudo junto.',
+      'A Cursology vende curso por assinatura: checkout, catálogo, player, certificado e app, tudo junto.',
     role:
       'Front-end no núcleo do produto. Em seis meses foram mais de 40 PRs no app principal: checkout com upsert e abas de preço, assinatura, taxa de plataforma, upload de vídeo, cupom, quiz, certificado e dashboard do player. Componentes em biblioteca própria (Stencil) e dados via GraphQL com codegen.',
     outcomes: [
@@ -267,7 +267,7 @@ export const workData: WorkCase[] = [
       },
       {
         metric: 'Monorepo',
-        text: 'Design system em Stencil compartilhado entre o app e os produtos irmãos no Nx.',
+        text: 'Componentes em Stencil, compartilhados entre o app e os produtos irmãos no Nx.',
       },
     ],
     stack: [
@@ -317,13 +317,13 @@ export const workData: WorkCase[] = [
     subtitle: 'Consultoria · jurídico e auditoria',
     period: 'Mar 2025 – Set 2026',
     problem:
-      'Os sistemas de jurídico e auditoria viviam em legado fechado. Cada integração era um pedido manual e o ponto de entrada técnico mudava a cada contrato.',
+      'Os sistemas de jurídico e auditoria viviam em legado fechado. Cada integração era um pedido manual, e o ponto de entrada técnico mudava a cada contrato.',
     role:
       'Consultor full stack, em paralelo aos contratos de auditoria: desenvolvimento para jurídico e auditoria, contato técnico entre os times, integração com os sistemas legados e automação de processo. Tudo sobe em Docker, com CI/CD.',
     outcomes: [
       {
         metric: 'Uma entrada',
-        text: 'Um só ponto técnico para jurídico e auditoria.',
+        text: 'Um ponto técnico para jurídico e auditoria.',
       },
       {
         metric: 'Legado → web',
@@ -377,7 +377,7 @@ export const workData: WorkCase[] = [
     problem:
       'Testar uma oferta nova dependia de abrir demanda para a engenharia, e cada campanha ficava presa a um deploy.',
     role:
-      'Redesenhei a página de captação pensando em performance e SEO, liguei o simulador de bolsa no CRM e montei componentes que o marketing passou a usar sem escrever código.',
+      'Refiz a página de captação com performance e SEO, liguei o simulador de bolsa no CRM e montei componentes que o marketing usa sem escrever código.',
     outcomes: [
       {
         metric: 'Sem código',
@@ -389,7 +389,7 @@ export const workData: WorkCase[] = [
       },
       {
         metric: 'SEO',
-        text: 'Base técnica de indexação para as campanhas.',
+        text: 'Indexação técnica para as campanhas.',
       },
     ],
     stack: ['Next.js', 'Tailwind', 'SEO', 'Vercel'],

@@ -49,16 +49,16 @@ export const metadata: Metadata = {
  */
 export default function GlobalNotFound() {
   return (
-    <RootShell lang="en">
+    <RootShell lang="en" analytics={false}>
       <main className="min-h-screen pt-6 pb-16">
         <Container>
-          <div className="rule-draw h-px w-full bg-rule-strong" aria-hidden="true" />
+          <div className="h-px w-full bg-rule-strong" aria-hidden="true" />
           <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             <span className="font-mono text-xs text-ink-faint">404</span>
             <Link
               href={LOCALE_PATH["pt-BR"]}
               hrefLang="pt-BR"
-              className="link-rule hover:link-rule-on inline-flex min-h-6 items-center font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-ink-soft transition-colors hover:text-ink"
+              className="link-underline mono-num inline-flex min-h-11 items-center text-xs text-ink-soft hover:text-accent"
             >
               Versão em português
             </Link>
@@ -75,20 +75,20 @@ export default function GlobalNotFound() {
               <div className="mt-10 flex flex-wrap items-center gap-x-7 gap-y-4">
                 <Link
                   href={LOCALE_PATH.en}
-                  className="inline-flex min-h-6 items-center gap-2.5 rounded-md bg-accent-cobalt px-5 py-3 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-cobalt/88"
+                  className="inline-flex min-h-11 items-center gap-2.5 bg-accent px-5 py-3 text-sm font-semibold text-accent-ink transition-colors hover:bg-ink"
                 >
                   Back to the start
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  href="/#work"
-                  className="link-rule hover:link-rule-on inline-flex min-h-6 items-center py-1 text-sm font-medium text-ink"
+                  href="/#experience"
+                  className="link-underline inline-flex min-h-11 items-center py-1 text-sm font-medium text-ink hover:text-accent"
                 >
-                  See the projects
+                  See the companies
                 </Link>
                 <Link
                   href="/#contact"
-                  className="link-rule hover:link-rule-on inline-flex min-h-6 items-center py-1 text-sm font-medium text-ink"
+                  className="link-underline inline-flex min-h-11 items-center py-1 text-sm font-medium text-ink hover:text-accent"
                 >
                   Get in touch
                 </Link>
@@ -96,31 +96,19 @@ export default function GlobalNotFound() {
             </div>
 
             <div className="lg:col-span-5 lg:pt-3">
-              <ul className="font-mono text-xs leading-relaxed text-ink-faint">
+              <ul className="mono-num text-xs leading-relaxed text-ink-faint">
                 <li className="flex justify-between gap-4 border-t border-rule py-2.5">
-                  <span className="uppercase tracking-[0.12em]">Projects</span>
-                  <Link href="/#work" className="inline-flex min-h-6 items-center text-ink-soft hover:text-ink">
-                    /#work
-                  </Link>
-                </li>
-                <li className="flex justify-between gap-4 border-t border-rule py-2.5">
-                  <span className="uppercase tracking-[0.12em]">Experience</span>
-                  <Link href="/#experience" className="inline-flex min-h-6 items-center text-ink-soft hover:text-ink">
+                  <span className="tracking-[0.04em]">Experience</span>
+                  <Link href="/#experience" className="inline-flex min-h-11 items-center text-ink-soft hover:text-accent">
                     /#experience
                   </Link>
-                </li>
-                <li className="flex justify-between gap-4 border-t border-rule py-2.5">
-                  <span className="uppercase tracking-[0.12em]">Résumé</span>
-                  <a href="/cv/en.pdf" className="inline-flex min-h-6 items-center text-ink-soft hover:text-ink">
-                    /cv/en.pdf
-                  </a>
                 </li>
               </ul>
             </div>
           </div>
 
           <Rule className="mt-20" />
-          <p className="mt-4 font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-ink-faint">
+          <p className="seat-mark mt-4">
             {SITE_NAME} · abel.dev.br
           </p>
         </Container>

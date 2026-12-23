@@ -24,9 +24,9 @@ type Status = 'idle' | 'sending' | 'success' | 'error';
  * `--rule-strong` confirma. De quebra o placeholder sobe de 4.75:1 para 5.36:1.
  */
 const FIELD =
-  'w-full rounded-md border border-rule-strong bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint';
+  'w-full min-h-11 border border-rule-strong bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-faint';
 
-const LABEL = 'mb-2 block font-mono text-[0.6875rem] uppercase tracking-[0.12em] text-ink-faint';
+const LABEL = 'mb-1.5 block text-xs font-medium text-ink-soft';
 
 /**
  * Formulário de contato — o único componente realmente interativo desta seção.
@@ -93,13 +93,13 @@ export function ContactForm() {
 
   if (status === 'success') {
     return (
-      <div className="border border-rule-strong bg-paper-raised p-8" role="status">
+      <div className="border border-rule-strong bg-paper-raised p-5 sm:p-8" role="status">
         <h3 className="text-xl">{f.success_title}</h3>
         <p className="mt-3 max-w-[46ch] text-sm text-ink-soft">{f.success_body}</p>
         <button
           type="button"
           onClick={() => setStatus('idle')}
-          className="link-rule hover:link-rule-on mt-6 inline-flex items-center gap-2 text-sm font-medium text-ink"
+          className="link-underline mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink hover:text-accent"
         >
           {f.success_again}
           <ArrowRight className="size-4" aria-hidden="true" />
@@ -109,7 +109,7 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="border border-rule-strong bg-paper-raised p-6 sm:p-8">
+    <form onSubmit={handleSubmit} noValidate className="border border-rule-strong bg-paper-raised p-5 sm:p-8">
       {/* Honeypot anti-spam: invisível e fora da árvore de acessibilidade */}
       <div className="hidden" aria-hidden="true">
         <label htmlFor="company">Company</label>
@@ -175,11 +175,11 @@ export function ContactForm() {
         />
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="mt-6">
         <button
           type="submit"
           disabled={status === 'sending'}
-          className="inline-flex items-center gap-2.5 rounded-md bg-accent-cobalt px-5 py-3 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-cobalt/88 disabled:opacity-60"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2.5 bg-accent px-5 py-3 text-sm font-semibold text-accent-ink transition-colors hover:bg-ink disabled:opacity-60"
         >
           {status === 'sending' ? f.sending : f.submit}
           <ArrowRight className="size-4" aria-hidden="true" />
@@ -189,7 +189,7 @@ export function ContactForm() {
       {/* Região viva: o leitor de tela anuncia o erro sem mover o foco */}
       <div aria-live="polite" className="mt-4">
         {status === 'error' && error ? (
-          <p className="font-mono text-xs leading-relaxed text-destructive">{error}</p>
+          <p className="text-xs leading-relaxed text-destructive">{error}</p>
         ) : null}
       </div>
     </form>
