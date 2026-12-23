@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { SESv2Client, SendEmailCommand } from "@aws-sdk/client-sesv2";
 import { json, badRequest, serverError } from "./lib/http.mjs";
 import { putLead } from "./lib/store.mjs";
+import { ownerEmail, confirmationEmail } from "./email.mjs";
 import { parseBody, geoFromEvent, userAgentOf, isBot } from "./lib/request.mjs";
 
 // O domínio (abel.dev.br) e o destinatário estão verificados no SES de
@@ -17,13 +18,6 @@ const ses = new SESv2Client({ region: process.env.SES_REGION || "sa-east-1" });
 const MAX = { name: 120, email: 254, subject: 160, message: 4000 };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const FIELD_LABEL = {
-  name: "Nome",
-  email: "E-mail",
-  subject: "Assunto",
-  message: "Mensagem",
-};
-
 function clean(value, max) {
   return String(value ?? "")
     .replace(/\r\n/g, "\n")
@@ -31,63 +25,6 @@ function clean(value, max) {
     .slice(0, max);
 }
 
-function escapeHtml(value) {
-  return String(value)
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-
-/**
- * Texto da confirmação para quem escreveu, no idioma do formulário.
- *
- * A mensagem em si NÃO é reexibida — o e-mail é um recibo de que o contato
- * chegou ao Abel, não uma cópia do que a pessoa escreveu. Cita o nome e o
- * assunto, que é o mínimo para a pessoa reconhecer o próprio envio.
- */
-function confirmationCopy(lang, name, subject) {
-  const first = String(name).trim().split(/\s+/)[0] || name;
-  const subj = subject || (lang === "en" ? "your message" : "sua mensagem");
-  if (lang === "en") {
-    return {
-      subject: "Message received — Abel Magnago",
-      text: [
-        `Hi ${first},`,
-        "",
-        `Thanks for reaching out about "${subj}". Your message arrived and Abel will reply to this address within one business day.`,
-        "",
-        "No need to resend it.",
-        "",
-        "— Abel Magnago",
-        "abel.dev.br",
-      ].join("\n"),
-      html: `<p>Hi ${escapeHtml(first)},</p>
-<p>Thanks for reaching out about <strong>${escapeHtml(subj)}</strong>. Your message arrived and Abel will reply to this address within one business day.</p>
-<p>No need to resend it.</p>
-<p>— Abel Magnago<br/><a href="https://abel.dev.br">abel.dev.br</a></p>`,
-    };
-  }
-  return {
-    subject: "Mensagem recebida — Abel Magnago",
-    text: [
-      `Olá, ${first}.`,
-      "",
-      `Obrigado pelo contato sobre "${subj}". Sua mensagem chegou e o Abel vai responder neste endereço em até um dia útil.`,
-      "",
-      "Não precisa reenviar.",
-      "",
-      "— Abel Magnago",
-      "abel.dev.br",
-    ].join("\n"),
-    html: `<p>Olá, ${escapeHtml(first)}.</p>
-<p>Obrigado pelo contato sobre <strong>${escapeHtml(subj)}</strong>. Sua mensagem chegou e o Abel vai responder neste endereço em até um dia útil.</p>
-<p>Não precisa reenviar.</p>
-<p>— Abel Magnago<br/><a href="https://abel.dev.br">abel.dev.br</a></p>`,
-  };
-}
 
 export const handler = async (event) => {
   const body = parseBody(event);
@@ -154,6 +91,7 @@ export const handler = async (event) => {
   // Notificação por e-mail (best-effort: não bloqueia a resposta ao usuário).
   if (recipient && sender) {
     try {
+      const mail = ownerEmail(lead, geo);
       await ses.send(
         new SendEmailCommand({
           FromEmailAddress: sender,
@@ -161,39 +99,10 @@ export const handler = async (event) => {
           ReplyToAddresses: [lead.email],
           Content: {
             Simple: {
-              Subject: {
-                Data: `[Portfólio] ${lead.subject} — ${lead.name}`,
-                Charset: "UTF-8",
-              },
+              Subject: { Data: mail.subject, Charset: "UTF-8" },
               Body: {
-                Text: {
-                  Charset: "UTF-8",
-                  Data: [
-                    "Novo contato pelo formulário do portfólio",
-                    "",
-                    `Nome: ${lead.name}`,
-                    `E-mail: ${lead.email}`,
-                    `Assunto: ${lead.subject}`,
-                    `Idioma: ${lead.lang}`,
-                    `País: ${geo.countryName}${geo.city ? ` (${geo.city})` : ""}`,
-                    "",
-                    "Mensagem:",
-                    lead.message,
-                  ].join("\n"),
-                },
-                Html: {
-                  Charset: "UTF-8",
-                  Data: `<h2>Novo contato pelo portfólio</h2>
-<p>
-  <strong>${escapeHtml(FIELD_LABEL.name)}:</strong> ${escapeHtml(lead.name)}<br/>
-  <strong>${escapeHtml(FIELD_LABEL.email)}:</strong> ${escapeHtml(lead.email)}<br/>
-  <strong>${escapeHtml(FIELD_LABEL.subject)}:</strong> ${escapeHtml(lead.subject)}<br/>
-  <strong>Idioma:</strong> ${escapeHtml(lead.lang)}<br/>
-  <strong>País:</strong> ${escapeHtml(geo.countryName)}${geo.city ? ` (${escapeHtml(geo.city)})` : ""}
-</p>
-<hr/>
-<p style="white-space:pre-wrap">${escapeHtml(lead.message)}</p>`,
-                },
+                Text: { Charset: "UTF-8", Data: mail.text },
+                Html: { Charset: "UTF-8", Data: mail.html },
               },
             },
           },
@@ -207,7 +116,7 @@ export const handler = async (event) => {
   // Confirmação para quem escreveu (best-effort, como a notificação).
   if (sender) {
     try {
-      const c = confirmationCopy(lead.lang, lead.name, lead.subject);
+      const c = confirmationEmail(lead);
       await ses.send(
         new SendEmailCommand({
           FromEmailAddress: sender,
