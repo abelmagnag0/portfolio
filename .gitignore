@@ -57,3 +57,9 @@ next-env.d.ts
 # Só os derivados em public/ entram no versionamento: o PNG original tem ~1,5 MB
 # e é a foto pessoal, não um asset do site.
 /assets
+
+# Estado local de ferramentas (permissões de agent/IDE, cache de sessão).
+/.qda/
+/.cursor/
+/.claude/
+/.codex/
