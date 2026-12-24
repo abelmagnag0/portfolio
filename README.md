@@ -21,13 +21,8 @@ wired into the same domain through CloudFront.
 ## Contents
 
 - [Screenshots](#screenshots)
-- [What this is](#what-this-is)
-- [The idea behind it](#the-idea-behind-it)
-- [Art direction](#art-direction)
 - [Architecture](#architecture)
 - [Infrastructure, service by service](#infrastructure-service-by-service)
-- [The application layers](#the-application-layers)
-- [Serverless, and why](#serverless-and-why)
 - [Links](#links)
 
 ---
@@ -50,85 +45,6 @@ applied before first paint so there's no flash when you switch.
 | |
 | --- |
 | <img src="docs/cover-pt.png" alt="Portuguese cover at /pt, light theme: nome, frase-assinatura, CTAs e a stack na margem direita." width="100%"> |
-
-### The page below the cover
-
-A short editorial one-pager: a strip of client logos, the numbers that changed,
-and the contact form.
-
-| Clients | Results |
-| --- | --- |
-| <img src="docs/companies.png" alt="Clients strip: logos in a row that loops, pausing on hover." width="100%"> | <img src="docs/proof.png" alt="Results section, 'What changed': cards with the number, what it measures, a first-person quote and the organization." width="100%"> |
-
-| Contact |
-| --- |
-| <img src="docs/contact.png" alt="Contact section, 'Let's talk.': GitHub and LinkedIn as signature lines and the form as the only channel." width="100%"> |
-
-## What this is
-
-A portfolio site for a software engineer, and a deliberate excuse to build the
-whole thing properly: hand-written design system, static export, real
-infrastructure as code, first-party analytics with no third-party tracker, and
-an admin panel that only I can open.
-
-It is also, unavoidably, **a portfolio of the portfolio**. Every decision that
-would normally be invisible (why the accent is a stamp red, why the S3 bucket is
-private, why there is no Inter font) is written down in the code as a comment
-next to the decision it explains. This README is the map to those decisions.
-
-Two rules shaped the whole thing:
-
-1. **Nothing on the page may be a claim I can't back up in an interview.**
-   The copy describes the object that was built, with the number attached,
-   instead of listing the phases of a job title.
-2. **No design decision may be the framework default.** The default is exactly
-   what makes a page read as machine-made, so each one was either justified in
-   writing or replaced.
-
-## The idea behind it
-
-The site is laid out as a short **editorial one-pager**, in the world of a
-registry book (*livro-registro-cartório*):
-
-- The first screen is the **cover**: the name in a large Archivo, one sentence
-  of positioning, two CTAs, and the stack in the right margin as annotations
-  (glyph, name, what it's used for) instead of badges.
-- Below it: the **clients strip** (a logo marquee that pauses on hover/focus,
-  drags with the pointer and honours `prefers-reduced-motion`), the
-  **results** section (*What changed*: cards with the number, what it measures,
-  a first-person quote and the organization) and the **contact** section.
-- The **contact form is the only channel**: the e-mail address is not in the
-  HTML. Sending writes the lead to DynamoDB, notifies me by e-mail and sends a
-  confirmation to the sender in the language of the form (PT/EN).
-- A machine-readable summary (*In short* / *Em resumo*) is in the HTML as
-  `sr-only`: crawlers, ATS parsers and screen readers get clients, stack,
-  education, location and languages; the visible page stays short on purpose.
-- Nothing advertises availability. The role is stated as identity, not as a
-  signal that I'm on the market.
-
-## Art direction
-
-The palette and type are one system, chosen against the default portfolio look:
-
-| | |
-| --- | --- |
-| **Surface** | Light is the default: warm paper `#faf8f4`, raised white `#ffffff`, elevated `#f2efe8`. Dark (`#14120f`, `#1b1814`, `#24201a`) is an alternate. Separation comes from the step and a 1px rule, **never** from a shadow. |
-| **Ink** | Four steps: `#191714` ink (strong `#000000`, soft `#4e4a43`, faint `#716c63`) in light; mirrored in dark. Focus ring is the accent. |
-| **Accent** | Stamp red `#c2351f` (dark: `#ff6b4a`). Used only for the stamp/action/active state and hover — nowhere else. It is the **only** colour on a page otherwise made of paper, ink and a 1px rule. |
-| **Type** | Two families, two jobs: **Archivo** (display and body; the name uses tight tracking and high weight) and **Spline Sans Mono** (numbers, dates, section labels). Not Inter, not Roboto, not a thin serif. |
-| **Shape** | Radius `0` everywhere (`--radius-*` are all 0). No pills, no floating cards, no gradient, no glow. |
-| **Theme** | Light (paper) is the default; dark is chosen by the visitor and remembered in `localStorage`, applied before first paint by a small inline script so there is no flash. Toggle is a delegation listener on `[data-theme-toggle]`, no React hydration needed. |
-
-The mark is a **drawn monogram, not an image**: an `AM` built from three
-stroke `<path>` elements on a 96×96 viewBox, `currentColor` so it works in both
-themes, plus a baseline rule in the accent red (the book's registration margin).
-It lives in `src/library/sections/logo-mark.tsx`, and the same drawing is the
-favicon (`public/favicon.svg`), the PWA icons and part of the OG cards. It costs
-nothing after the text and can't break without a network.
-
-The stack glyphs are real brand marks via `simple-icons` with a single stroke /
-`currentColor` treatment; AWS and OpenAI, which `simple-icons` doesn't ship, are
-hand-drawn in the same vocabulary (`src/library/sections/stack-marks.tsx`).
 
 ## Architecture
 
@@ -174,47 +90,6 @@ concern under `sls/`. What each service is actually doing here:
 | **SES** | Lead e-mail. | Runs in `sa-east-1` (identities verified, out of the sandbox) while the stack is in `us-east-1`, so the region is pinned through a `SES_REGION` env var. The sender is `no-reply@abel.dev.br`. Two messages per lead, both styled as HTML in the site's visual world (`backend/email.mjs`): the owner notification, with the visitor's address as `Reply-To`, and a confirmation to the sender in the form's language (PT/EN). |
 | **Cognito** | Admin identity. | A single user pool with **no self-signup** (`AllowAdminCreateUserOnly`), a 12-character minimum password policy (upper, lower, number, symbol), and **mandatory TOTP**. The app client is **public, with no client secret** (`Authorization Code + PKCE`), because a static site runs its auth code in the browser and a public client is the correct fit for that. Recovery is verified e-mail only; removing a lost TOTP is CLI-only (`pnpm run admin:reset-mfa`). |
 | **Alarms** | Monitoring. | SNS e-mail (`leadRecipient`) on WAF blocks, CloudFront 5xx rate, API Gateway throttles/5xx and leads Lambda errors (`sls/alarms.yml`). The e-mail subscription needs one confirmation click after the first deploy. |
-
-## The application layers
-
-Beyond the static page, the same domain serves a small backend at `/api/*`,
-proxied by CloudFront.
-
-| Method | Route | What it does |
-| --- | --- | --- |
-| `POST` | `/api/track` | Records one analytics event |
-| `POST` | `/api/leads` | Receives the contact form, stores the lead, notifies me, confirms to the sender |
-| `GET` | `/api/config` | Publishes the public Cognito host + client id the admin panel needs |
-| `GET` | `/api/admin/stats?days=30` | Aggregated metrics (JWT required) |
-| `GET` | `/api/admin/traffic?days=7` | CloudFront/API metrics from CloudWatch, access logs from S3 and WAF blocks (JWT required) |
-| `GET` | `/api/admin/leads` | Recent leads (JWT required) |
-| `PATCH` | `/api/admin/leads` | Updates a lead status (`new`/`read`/`replied`, JWT required) |
-
-- **Analytics, first-party.** The client (`src/library/analytics/`) posts
-  `pageview`, `cv_download`, `contact_submit`, `contact_success`,
-  `contact_error`, `social_click`, `project_view`, `section_view`,
-  `language_switch` and `outbound_click` to `/api/track` (the allowlist lives in
-  the handler). There is no third-party tracker. Geolocation comes from
-  CloudFront's `CloudFront-Viewer-*` headers, so **the visitor's IP is never
-  read**; device/browser/OS and a bot flag are derived from the User-Agent.
-- **Contact.** `src/library/sections/contact-form.tsx` posts to `/api/leads`.
-  The handler has a honeypot field (`company`), length caps on every field, an
-  HTML-escaped e-mail body, and it normalises `\r\n` before using the address
-  as the SES reply-to, so a header can't be injected. The confirmation e-mail to
-  the visitor says the message arrived; it does not echo their message back.
-- **Admin.** `/admin` is a static client-side page that signs in through Cognito
-  (Authorization Code + PKCE) and calls the API with the access token. The panel
-  has a sidebar with four views — Overview, Traffic, Audience, Messages — routed
-  by hash (`#traffic`, `#audience`, `#messages`), unread-lead count in the badge,
-  and a `mailto:` reply per lead. TOTP is required, and the page is `noindex` and
-  disallowed in `robots.txt`. The session lasts 30 days per browser: the refresh
-  token lives in `localStorage`, rotates on every renewal (with a 60 s reuse
-  grace), and is revoked on sign-out.
-
-Handler sources live in `backend/` (with shared helpers in `backend/lib/` and
-the HTML e-mail templates in `backend/email.mjs`) and are bundled by
-`scripts/build-api.mjs` (esbuild) into `dist-api/`, which is the only thing
-Serverless packages.
 
 ## Links
 
